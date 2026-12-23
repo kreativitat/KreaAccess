@@ -11,9 +11,10 @@ Kreativität Works created the pixel K shield for this product. The halftone ill
 | `object_kreaaccess.png` | 96 px module card and help icon resolved by Dolibarr |
 | `shield.png` | 384 px enrollment, setup and default login mark |
 | `kreaaccess-logo.png` | Product wordmark on the Google sign-in, privacy and terms pages |
-| `kreaaccess-hand.webp` | Decorative illustration for wide default login screens |
+| `kreaaccess-hand.webp` | Illustration for the responsive About cover and wide default login screens |
 | `kreaaccess-banner.webp` | README cover with the studio's on-ink wordmark |
-| `logo.png` | Official on-paper studio wordmark for the About page |
+| `logo.png` | Transparent studio wordmark for the About signature on light themes |
+| `logo-on-ink.png` | Transparent studio wordmark for the same signature in Dolibarr dark mode |
 
 Use the [website masters](https://github.com/kreativitat/www.kreativitat.com/tree/main/site/assets) in `brand/wordmark-on-paper.png` and `brand/wordmark-on-ink.png` unchanged, with the right-facing pixel hand and spark. Allow at least 160 px of display width. Verify the masters and the two Latin WOFF2 fonts against `brand/manifest.json`. Keep both SIL Open Font License files in `fonts/` with the fonts.
 

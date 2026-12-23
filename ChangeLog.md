@@ -1,5 +1,11 @@
 # KreaAccess for [Dolibarr ERP CRM](https://www.dolibarr.org) changelog
 
+## [1.29.25] - 2026-12-23
+
+### Changed
+- Redesigned About around the README shield artwork and localized its guidance on authenticator setup, Google sign-in and account recovery. Added a direct link to the full README.
+- Removed the colored panel behind the publisher logo. The signature now uses the transparent studio wordmark for the active Dolibarr theme.
+
 ## [1.29.24] - 2026-12-23
 
 ### Changed

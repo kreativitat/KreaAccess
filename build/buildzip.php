@@ -47,7 +47,7 @@ function installerPaths()
 		'core/triggers' => ['interface_99_modKrea2FactorAuth_PasswordHistory.class.php'],
 		'css' => ['krea2factorauth.css'],
 		'fonts' => ['geist-latin-wght-normal.woff2', 'geist-OFL.txt', 'newsreader-latin-standard-normal.woff2', 'newsreader-OFL.txt'],
-		'img' => ['kreaaccess.png', 'object_kreaaccess.png', 'shield.png', 'kreaaccess-logo.png', 'kreaaccess-banner.webp', 'kreaaccess-hand.webp', 'logo.png'],
+		'img' => ['kreaaccess.png', 'object_kreaaccess.png', 'shield.png', 'kreaaccess-logo.png', 'kreaaccess-banner.webp', 'kreaaccess-hand.webp', 'logo.png', 'logo-on-ink.png'],
 		'js' => ['krea2factorauth.js'],
 		'langs/de_DE' => ['krea2factorauth.lang'],
 		'langs/en_US' => ['krea2factorauth.lang'],

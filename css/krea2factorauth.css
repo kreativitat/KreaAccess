@@ -59,26 +59,174 @@ form#login .alogin,
 }
 
 .krea2factorauth-about {
+	container-type: inline-size;
+	max-width: 1080px;
+	margin: 4px auto 16px;
 	line-height: 1.55;
-	max-width: 82ch;
+	overflow-wrap: anywhere;
+}
+
+.krea2factorauth-about-cover {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr) 40%;
+	align-items: center;
+	gap: 4%;
+	padding: 1.5% 3% 1.5% 6%;
+	background: var(--krea2fa-ink);
+	color: var(--krea2fa-paper);
+	border-radius: 5px;
+	isolation: isolate;
+}
+
+.krea2factorauth-about-cover img {
+	display: block;
+	width: 100%;
+	height: auto;
+	mix-blend-mode: screen;
+}
+
+.krea2factorauth-about-kicker {
+	font: 500 .8rem/1.4 var(--krea2fa-mono);
+	letter-spacing: .12em;
+	text-transform: uppercase;
+}
+
+.krea2factorauth-about-kicker::before {
+	content: "";
+	display: inline-block;
+	width: .6em;
+	height: .6em;
+	margin-right: .9em;
+	background: var(--krea2fa-spark);
+}
+
+.krea2factorauth-about-cover h2 {
+	margin: .28em 0 .22em;
+	padding: 0 0 .18em;
+	color: inherit;
+	font: 500 4rem/1 var(--krea2fa-serif);
+	font-size: clamp(2rem, 8.6cqi, 5.85rem);
+	letter-spacing: -.04em;
+	border-bottom: 1px dashed #817f78;
+}
+
+.krea2factorauth-about a:focus-visible {
+	outline: 2px solid currentColor;
+	outline-offset: 4px;
+}
+
+.krea2factorauth-about-cover a {
+	display: inline-flex;
+	align-items: center;
+	gap: .6em;
+	color: var(--krea2fa-paper);
+	font: 500 .93rem/1.5 var(--krea2fa-sans);
+}
+
+.krea2factorauth-about-cover a:hover,
+.krea2factorauth-about-cover a:focus-visible {
+	color: var(--krea2fa-spark);
+}
+
+.krea2factorauth-about-summary {
+	margin: 1.5em 0;
+	max-width: 88ch;
+	font-size: 1.0625rem;
+}
+
+.krea2factorauth-about-features {
+	display: grid;
+	grid-template-columns: repeat(3, minmax(0, 1fr));
+	gap: 1.5rem 2rem;
+}
+
+.krea2factorauth-about-features section {
+	border-top: 1px solid currentColor;
+	padding-top: 1rem;
+}
+
+.krea2factorauth-about-features h3 {
+	margin: 0 0 .3em;
+	color: inherit;
+	font: 500 1.45rem/1.2 var(--krea2fa-serif);
+	letter-spacing: -.025em;
+}
+
+.krea2factorauth-about-features p {
+	margin: 0;
+	font-size: .94rem;
+}
+
+.krea2factorauth-about-signature {
+	display: flex;
+	align-items: center;
+	flex-wrap: wrap;
+	gap: 1.5rem 4%;
+	border-top: 1px solid var(--krea2fa-border);
+	margin-top: 2rem;
+	padding-top: 1.75rem;
 }
 
 .krea2factorauth-publisher {
-	box-sizing: border-box;
-	display: grid;
-	place-items: center;
-	background: var(--krea2fa-paper);
-	border-radius: 5px;
-	padding: 24px 12px;
-	min-height: 128px;
-	flex: 1 1 260px;
-	max-width: 320px;
+	flex: 1 1 220px;
+	max-width: 260px;
 }
 
 .krea2factorauth-publisher img {
 	display: block;
-	width: min(260px, 100%);
+	width: 100%;
 	height: auto;
+}
+
+.krea2factorauth-about-signature dl {
+	flex: 3 1 560px;
+	display: grid;
+	grid-template-columns: repeat(3, minmax(0, 1fr));
+	gap: 1rem;
+	margin: 0;
+}
+
+.krea2factorauth-about-signature dt {
+	font: 500 .75rem/1.4 var(--krea2fa-mono);
+	letter-spacing: .06em;
+	text-transform: uppercase;
+	opacity: .8;
+}
+
+.krea2factorauth-about-signature dd {
+	margin: .18em 0 0;
+	font-size: .9rem;
+}
+
+.krea2factorauth-about-signature a {
+	text-decoration: underline;
+	text-underline-offset: .18em;
+}
+
+@container (max-width: 760px) {
+	.krea2factorauth-about-features {
+		grid-template-columns: 1fr;
+	}
+}
+
+@container (max-width: 560px) {
+	.krea2factorauth-about-cover {
+		padding-block: 6%;
+		grid-template-columns: minmax(0, 1fr) 34%;
+	}
+
+	.krea2factorauth-about-kicker {
+		font-size: .65rem;
+		letter-spacing: .05em;
+	}
+
+	.krea2factorauth-about-cover a {
+		font-size: .8125rem;
+	}
+
+	.krea2factorauth-about-signature dl {
+		grid-template-columns: repeat(auto-fit, minmax(min(100%, 160px), 1fr));
+	}
 }
 
 div.krea2factorauth-public {

@@ -86,31 +86,53 @@ print dol_get_fiche_head($head, 'about', $langs->trans($page_name), 0, 'kreaacce
 
 dol_include_once('/krea2factorauth/core/modules/modKrea2FactorAuth.class.php');
 $tmpmodule = new modKrea2FactorAuth($db);
-// getDescLong() prefers the packaged English README over the localized module description.
-print '<div class="moduledesclong krea2factorauth-about">'.$langs->trans($tmpmodule->descriptionlong).'</div>';
-
-$logoUrl = dol_buildpath('/krea2factorauth/img/logo.png', 1).'?v='.filemtime(dirname(__DIR__).'/img/logo.png');
 $moduleName = $tmpmodule->getName();
 $moduleVersion = $tmpmodule->getVersion();
 $editorName = $tmpmodule->editor_name;
 $editorUrl = $tmpmodule->editor_url;
 $supportEmail = 'mail@kreativitat.com';
+$readmeUrl = 'https://github.com/kreativitat/KreaAccess#readme';
+$darkMode = getDolGlobalInt('THEME_DARKMODEENABLED');
+$imageUrl = static function ($file) {
+	return dol_escape_htmltag(dol_buildpath('/krea2factorauth/img/'.$file, 1).'?v='.filemtime(dirname(__DIR__).'/img/'.$file));
+};
 
-print '<div class="fichecenter" style="margin-top: 18px; display:flex; gap:24px; align-items:flex-start; flex-wrap:wrap;">';
-
-print '<div class="krea2factorauth-publisher">';
-print '<img src="'.dol_escape_htmltag($logoUrl).'" alt="'.dol_escape_htmltag($editorName).'" width="290" height="44">';
+// Reuse the README artwork with live text and a localized overview, even offline.
+print '<div class="krea2factorauth-about">';
+print '<div class="krea2factorauth-about-cover">';
+print '<div>';
+print '<div class="krea2factorauth-about-kicker">Dolibarr ERP &amp; CRM</div>';
+print '<h2>'.dol_escape_htmltag($moduleName).'</h2>';
+print '<a href="'.$readmeUrl.'" target="_blank" rel="noopener noreferrer">';
+print '<span class="fab fa-github" aria-hidden="true"></span>'.$langs->trans("Krea2FactorAuthAboutReadme").'<span aria-hidden="true">↗</span></a>';
+print '</div>';
+print '<img src="'.$imageUrl('kreaaccess-hand.webp').'" width="1120" height="896" alt="">';
 print '</div>';
 
-print '<div style="flex:2 1 340px; min-width:0; overflow-wrap:anywhere;">';
-print '<table class="border centpercent tableforfield">';
-print '<tr><td class="titlefield">'.$langs->trans("Krea2FactorAuthAboutModuleInfo").'</td><td>'.dol_escape_htmltag($moduleName).'</td></tr>';
-print '<tr><td class="titlefield">'.$langs->trans("Krea2FactorAuthAboutVersion").'</td><td>'.dol_escape_htmltag($moduleVersion).'</td></tr>';
-print '<tr><td class="titlefield">'.$langs->trans("Krea2FactorAuthAboutPublisher").'</td><td><a href="'.dol_escape_htmltag($editorUrl).'" target="_blank" rel="noopener noreferrer">'.dol_escape_htmltag($editorName).'</a></td></tr>';
-print '<tr><td class="titlefield">'.$langs->trans("Krea2FactorAuthAboutLicense").'</td><td>GPL-3.0-or-later</td></tr>';
-print '<tr><td class="titlefield">'.$langs->trans("Krea2FactorAuthAboutSupport").'</td><td><a href="mailto:'.dol_escape_htmltag($supportEmail).'">'.dol_escape_htmltag($supportEmail).'</a></td></tr>';
-print '<tr><td class="titlefield">'.$langs->trans("Krea2FactorAuthAboutWebsite").'</td><td><a href="'.dol_escape_htmltag($editorUrl).'" target="_blank" rel="noopener noreferrer">'.dol_escape_htmltag($editorUrl).'</a></td></tr>';
-print '</table>';
+print '<p class="krea2factorauth-about-summary">'.$langs->trans($tmpmodule->descriptionlong).'</p>';
+print '<div class="krea2factorauth-about-features">';
+foreach (array('Enrollment', 'Google', 'Recovery') as $feature) {
+	$key = 'Krea2FactorAuthAboutFeature'.$feature;
+	print '<section><h3>'.$langs->trans($key).'</h3><p>'.$langs->trans($key.'Text').'</p></section>';
+}
+print '</div>';
+
+print '<div class="krea2factorauth-about-signature">';
+print '<picture class="krea2factorauth-publisher">';
+if ($darkMode) {
+	$media = $darkMode === 2 ? 'screen' : 'screen and (prefers-color-scheme: dark)';
+	print '<source media="'.$media.'" srcset="'.$imageUrl('logo-on-ink.png').'">';
+}
+print '<img src="'.$imageUrl('logo.png').'" alt="'.dol_escape_htmltag($editorName).'" width="290" height="44">';
+print '</picture>';
+print '<dl>';
+print '<div><dt>'.$langs->trans("Krea2FactorAuthAboutModuleLabel").'</dt><dd>'.dol_escape_htmltag($moduleName).'</dd></div>';
+print '<div><dt>'.$langs->trans("Krea2FactorAuthAboutVersion").'</dt><dd>'.dol_escape_htmltag($moduleVersion).'</dd></div>';
+print '<div><dt>'.$langs->trans("Krea2FactorAuthAboutLicense").'</dt><dd>GPL-3.0-or-later</dd></div>';
+print '<div><dt>'.$langs->trans("Krea2FactorAuthAboutPublisher").'</dt><dd>'.dol_escape_htmltag($editorName).'</dd></div>';
+print '<div><dt>'.$langs->trans("Krea2FactorAuthAboutSupport").'</dt><dd><a href="mailto:'.dol_escape_htmltag($supportEmail).'">'.dol_escape_htmltag($supportEmail).'</a></dd></div>';
+print '<div><dt>'.$langs->trans("Krea2FactorAuthAboutWebsite").'</dt><dd><a href="'.dol_escape_htmltag($editorUrl).'" target="_blank" rel="noopener noreferrer">'.dol_escape_htmltag($editorUrl).'</a></dd></div>';
+print '</dl>';
 print '</div>';
 print '</div>';
 
