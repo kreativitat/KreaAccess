@@ -92,6 +92,7 @@ class Krea2FactorAuthManager
 	public const GOOGLE_LOGIN_USE_EXTRAFIELD_EMAIL_CONST = 'KREA2FACTORAUTH_GOOGLE_LOGIN_USE_EXTRAFIELD_EMAIL';
 	public const GOOGLE_LOGIN_EMAIL_EXTRAFIELD = 'krea2factorauth_email';
 	public const GOOGLE_LOGIN_RETURN_EMAIL_SESSION = 'KREA2FACTORAUTH_GOOGLE_LOGIN_RETURN_EMAIL';
+	public const GOOGLE_NONCE_SESSION = 'KREA2FACTORAUTH_GOOGLE_NONCE';
 	public const LOGIN_RETURN_FORM_FIELD = 'krea2factorauth_return_url';
 	public const LOGIN_RETURN_SESSION = 'KREA2FACTORAUTH_POST_LOGIN_RETURN_URL';
 
@@ -109,6 +110,9 @@ class Krea2FactorAuthManager
 	 * @var string[]
 	 */
 	public $errors = array();
+
+	/** @var bool|null Cached for this manager only. */
+	private $globalUserStorageReady;
 
 	/**
 	 * @param DoliDB $db Database handler
@@ -1154,6 +1158,18 @@ class Krea2FactorAuthManager
 		return implode(', ', $this->getGoogleAllowedDomains());
 	}
 
+	/** Check the addresses that the selected Google callback can actually map. */
+	private function hasAllowedGoogleAddress(array $emails, array $domains)
+	{
+		foreach ($emails as $email) {
+			$email = $this->normalizeGoogleLoginEmail($email);
+			if ($email !== '' && (!$domains || in_array(substr($email, strrpos($email, '@') + 1), $domains, true))) {
+				return true;
+			}
+		}
+		return false;
+	}
+
 	/**
 	 * Return the Dolibarr user email used for OAuth matching.
 	 *
@@ -1250,6 +1266,8 @@ class Krea2FactorAuthManager
 	 */
 	public function setGoogleLoginEmailsForUser(User $targetuser, User $currentuser, $emails)
 	{
+		global $langs;
+
 		if (!$this->isSuperAdmin($currentuser)) {
 			$this->error = 'Only a super administrator can manage Google login emails.';
 			$this->errors[] = $this->error;
@@ -1271,6 +1289,15 @@ class Krea2FactorAuthManager
 		}
 		if (dol_strlen($normalizedemails) > 255) {
 			$this->error = 'Google login email list is too long.';
+			$this->errors[] = $this->error;
+			return -1;
+		}
+
+		$addresses = $this->isGoogleLoginEmailExtrafieldEnabled()
+			? $this->normalizeGoogleLoginEmailList($normalizedemails)
+			: array($targetuser->email, $targetuser->email_oauth2 ?? '');
+		if (!$this->hasAllowedGoogleAddress($addresses, $this->getGoogleAllowedDomains())) {
+			$this->error = $langs->trans('Krea2FactorAuthGoogleLoginDomainDenied');
 			$this->errors[] = $this->error;
 			return -1;
 		}
@@ -1307,7 +1334,7 @@ class Krea2FactorAuthManager
 	 */
 	private function updateGoogleLoginEmailExtrafieldForUser(User $targetuser, User $currentuser, $normalizedemails)
 	{
-		if ($this->ensureGoogleLoginEmailExtrafield() < 0) {
+		if (!$this->isUserVisibleInCurrentEntity((int) $targetuser->id) || $this->ensureGoogleLoginEmailExtrafield() < 0) {
 			return -1;
 		}
 		if (!$this->googleLoginEmailExtrafieldColumnExists()) {
@@ -1318,7 +1345,9 @@ class Krea2FactorAuthManager
 		}
 
 		$fieldsql = $this->db->sanitize(self::GOOGLE_LOGIN_EMAIL_EXTRAFIELD);
-		$this->db->begin();
+		if (!$this->db->begin()) {
+			return -1;
+		}
 
 		$sql = "SELECT rowid";
 		$sql .= " FROM ".MAIN_DB_PREFIX."user_extrafields";
@@ -1353,11 +1382,15 @@ class Krea2FactorAuthManager
 			return -1;
 		}
 
+		if (!$this->db->commit()) {
+			$this->db->rollback();
+			dol_syslog('Krea2FactorAuth failed to commit the Google login mapping', LOG_ERR);
+			return -1;
+		}
 		if (!isset($targetuser->array_options) || !is_array($targetuser->array_options)) {
 			$targetuser->array_options = array();
 		}
 		$targetuser->array_options['options_'.self::GOOGLE_LOGIN_EMAIL_EXTRAFIELD] = (string) $normalizedemails;
-		$this->db->commit();
 
 		dol_syslog('Krea2FactorAuthManager::updateGoogleLoginEmailExtrafieldForUser '.($normalizedemails === '' ? 'cleared' : 'saved').' Google login emails for user id '.((int) $targetuser->id), LOG_WARNING);
 		return 1;
@@ -1389,10 +1422,13 @@ class Krea2FactorAuthManager
 	 *
 	 * @param int        $userid User id
 	 * @param int|string $entity Deprecated entity parameter
+	 * @param bool|null  $allowed Whether the configured mapping has an allowed login address
 	 * @return string[]          Normalized email list
 	 */
-	public function getGoogleLoginEmailsForUserId($userid, $entity = 0)
+	public function getGoogleLoginEmailsForUserId($userid, $entity = 0, &$allowed = null)
 	{
+		// null means the policy could not be read, distinct from an empty mapping.
+		$allowed = null;
 		$userid = (int) $userid;
 		if ($userid <= 0 || !$this->googleLoginEmailExtrafieldColumnExists()) {
 			return array();
@@ -1400,6 +1436,10 @@ class Krea2FactorAuthManager
 
 		$field = $this->db->sanitize(self::GOOGLE_LOGIN_EMAIL_EXTRAFIELD);
 		$sql = "SELECT uef.".$field." as google_login_emails";
+		$native = $this->isGoogleLoginCoreAvailable() && !$this->isGoogleLoginEmailExtrafieldEnabled();
+		if ($native) {
+			$sql .= ", u.email, u.email_oauth2";
+		}
 		$sql .= " FROM ".MAIN_DB_PREFIX."user as u";
 		$sql .= " LEFT JOIN ".MAIN_DB_PREFIX."user_extrafields as uef ON uef.fk_object = u.rowid";
 		$sql .= " WHERE u.rowid = ".$userid;
@@ -1420,7 +1460,14 @@ class Krea2FactorAuthManager
 			return array();
 		}
 
-		return $this->normalizeGoogleLoginEmailList(empty($obj->google_login_emails) ? '' : (string) $obj->google_login_emails);
+		$raw = trim((string) ($obj->google_login_emails ?? ''));
+		$emails = $this->normalizeGoogleLoginEmailList($raw);
+		if ($raw !== '' && !$emails) {
+			return array();
+		}
+		$addresses = $native ? array($obj->email ?? '', $obj->email_oauth2 ?? '') : $emails;
+		$allowed = $emails && $this->hasAllowedGoogleAddress($addresses, $this->getGoogleAllowedDomains());
+		return $emails;
 	}
 
 	/**
@@ -1436,7 +1483,8 @@ class Krea2FactorAuthManager
 			return false;
 		}
 
-		return count($this->getGoogleLoginEmailsForUserId((int) $userid, $entity)) > 0;
+		$this->getGoogleLoginEmailsForUserId((int) $userid, $entity, $allowed);
+		return $allowed === true;
 	}
 
 	/**
@@ -1451,13 +1499,60 @@ class Krea2FactorAuthManager
 	 */
 	public function isGoogleTwoFactorMandatoryForUser($userid, $entity = 0)
 	{
+		return $this->getGooglePasswordDenialReason($userid, $entity) === 'Krea2FactorAuthGoogleLoginRequired';
+	}
+
+	/** A stale mapping cannot count as a factor or silently grant password-only access. */
+	public function getGooglePasswordDenialReason($userid, $entity = 0)
+	{
 		$userid = (int) $userid;
 		$localtotpactive = ($this->isTotpEnrollmentAvailable() && $this->isEnabledForUser($userid, $entity));
-		return $userid > 0
-			&& !$localtotpactive
-			&& !$this->isMandatoryExemptForUser($userid, $entity)
-			&& !$this->isPasswordExpirationEnabledForUser($userid, $entity)
-			&& $this->isGoogleTwoFactorConfiguredForUser($userid, $entity);
+		if ($userid <= 0 || $localtotpactive || $this->isMandatoryExemptForUser($userid, $entity)
+			|| $this->isPasswordExpirationEnabledForUser($userid, $entity) || !$this->isGoogleTwoFactorAvailable()) {
+			return '';
+		}
+		$emails = $this->getGoogleLoginEmailsForUserId($userid, $entity, $allowed);
+		if ($allowed === null) {
+			return 'Krea2FactorAuthGoogleLoginUnavailable';
+		}
+		if (!$emails) {
+			return '';
+		}
+		return $allowed ? 'Krea2FactorAuthGoogleLoginRequired' : 'Krea2FactorAuthGoogleLoginDomainDenied';
+	}
+
+	/** Bind one OpenID Connect request to this session, state and login entity. */
+	public function issueGoogleNonce($state, $entity)
+	{
+		$nonce = bin2hex(random_bytes(32));
+		$_SESSION[self::GOOGLE_NONCE_SESSION] = array(
+			'nonce' => $nonce,
+			'state' => (string) $state,
+			'entity' => $this->normalizeEntity($entity),
+			'created' => dol_now(),
+		);
+		return $nonce;
+	}
+
+	/** Take the challenge once, even if the exchange or claim validation fails. */
+	public function takeGoogleNonce($state, $entity)
+	{
+		$pending = isset($_SESSION[self::GOOGLE_NONCE_SESSION]) ? $_SESSION[self::GOOGLE_NONCE_SESSION] : null;
+		unset($_SESSION[self::GOOGLE_NONCE_SESSION]);
+		if (!is_array($pending) || !isset($pending['nonce'], $pending['state'], $pending['entity'], $pending['created'])
+			|| !is_string($pending['nonce']) || !is_string($pending['state']) || $pending['state'] === ''
+			|| !hash_equals($pending['state'], (string) $state) || $pending['entity'] !== $this->normalizeEntity($entity)
+			|| $pending['created'] + self::GOOGLE_LOGIN_PENDING_TTL < dol_now()) {
+			return '';
+		}
+		return $pending['nonce'];
+	}
+
+	/** @param array<string,mixed> $claims Identity returned by the Google token endpoint */
+	public function matchesGoogleNonce($expected, array $claims)
+	{
+		return is_string($expected) && $expected !== '' && isset($claims['nonce'])
+			&& is_string($claims['nonce']) && hash_equals($expected, $claims['nonce']);
 	}
 
 	/**
@@ -1680,20 +1775,7 @@ class Krea2FactorAuthManager
 			}
 		}
 
-		$alloweddomains = $this->getGoogleAllowedDomains();
-		if (!count($alloweddomains)) {
-			return true;
-		}
-
-		$pos = strrpos($email, '@');
-		if ($pos === false) {
-			$this->error = 'Google login is restricted to configured domains, but this Dolibarr user has no OAuth email address.';
-			$this->errors[] = $this->error;
-			return false;
-		}
-
-		$domain = substr($email, $pos + 1);
-		if (!in_array($domain, $alloweddomains, true)) {
+		if (!$this->hasAllowedGoogleAddress(array($email), $this->getGoogleAllowedDomains())) {
 			$this->error = 'Google login is not allowed for this email domain.';
 			$this->errors[] = $this->error;
 			return false;
@@ -2014,13 +2096,13 @@ class Krea2FactorAuthManager
 	 */
 	public function storeLoginLogoUpload(array $file, $entity = 0)
 	{
+		return $this->saveSettingsWithLogo(array(), $entity, $file);
+	}
+
+	/** Validate and scan before changing settings or replacing a working logo. */
+	private function stageLoginLogoUpload(array $file, $entity, &$staged, &$basename)
+	{
 		require_once DOL_DOCUMENT_ROOT.'/core/lib/files.lib.php';
-		$entity = $this->normalizeEntity($entity);
-
-		if (empty($file['name']) || (isset($file['error']) && (int) $file['error'] === UPLOAD_ERR_NO_FILE)) {
-			return 1;
-		}
-
 		$uploaderror = isset($file['error']) ? (int) $file['error'] : UPLOAD_ERR_OK;
 		if ($uploaderror !== UPLOAD_ERR_OK) {
 			$this->error = 'Login logo upload failed with PHP upload error '.$uploaderror;
@@ -2093,59 +2175,128 @@ class Krea2FactorAuthManager
 			return -1;
 		}
 
-		$tempfile = $dir.'/login-logo-upload-entity-'.$entity.'.'.$ext;
-		$finalbasename = 'login-logo-entity-'.$entity.'.'.$ext;
-		$finalfile = $dir.'/'.$finalbasename;
-		if (is_file($tempfile) && !dol_delete_file($tempfile, 1, 1, 1, null, false, 0)) {
-			$this->error = 'Unable to clear previous temporary login logo.';
-			$this->errors[] = $this->error;
-			return -1;
-		}
-
-		if (!dol_move_uploaded_file($tmpname, $tempfile, 1, 0, $uploaderror, 1, 'login_logo', $dir)) {
+		$staged = $dir.'/login-logo-upload-'.bin2hex(random_bytes(16)).'.'.$ext;
+		$basename = 'login-logo-entity-'.$entity.'.'.$ext;
+		$result = dol_move_uploaded_file($tmpname, $staged, 0, 0, $uploaderror, 1, 'login_logo', $dir);
+		if ($result !== 1) {
+			if ($result === 2) {
+				$staged .= '.noexe';
+			}
 			$this->error = 'Unable to store uploaded login logo.';
 			$this->errors[] = $this->error;
 			return -1;
 		}
+		return 1;
+	}
 
-		if (is_file($finalfile) && !dol_delete_file($finalfile, 1, 1, 1, null, false, 0)) {
-			@unlink($tempfile);
-			$this->error = 'Unable to replace the existing login logo.';
-			$this->errors[] = $this->error;
+	/**
+	 * Save policy and branding as one operation. Dolibarr nests set_const
+	 * transactions. Keep the old image on disk until the outer commit succeeds.
+	 */
+	public function saveSettingsWithLogo(array $settings, $entity, array $file = array(), $remove = false)
+	{
+		global $conf, $langs;
+
+		$entity = $this->normalizeEntity($entity);
+		$prompt = $settings['KREA2FACTORAUTH_ENROLLMENT_PROMPT_MODE']['value'] ?? null;
+		if ($prompt === self::ENROLLMENT_PROMPT_OFF && $this->isTotpEnrollmentAvailable() && $this->isGoogleTwoFactorAvailable()
+			&& !$this->canApplyGoogleLoginPolicy($this->getGoogleAllowedDomainsString(), $this->isGoogleLoginEmailExtrafieldEnabled(), false)) {
+			$this->error = $langs->trans('Krea2FactorAuthGooglePolicyConflict');
 			return -1;
 		}
-
-		if (!@rename($tempfile, $finalfile)) {
-			@unlink($tempfile);
-			$this->error = 'Unable to finalize the uploaded login logo.';
-			$this->errors[] = $this->error;
-			return -1;
-		}
-
-		$cleanupdirs = array($dir);
-		$currententitydir = $this->getCurrentEntityLoginLogoDirectory();
-		if ($currententitydir !== '') {
-			$cleanupdirs[] = $currententitydir;
-		}
-		foreach ($cleanupdirs as $cleanupdir) {
-			foreach (array_merge((array) glob($cleanupdir.'/login-logo-entity-'.$entity.'.*'), (array) glob($cleanupdir.'/login-company-icon-entity-'.$entity.'.*')) as $path) {
-				if ($path !== $finalfile) {
-					dol_delete_file($path, 1, 1, 1, null, false, 0);
+		$upload = $file && (int) ($file['error'] ?? UPLOAD_ERR_OK) !== UPLOAD_ERR_NO_FILE;
+		$dir = $this->getLoginLogoDirectory();
+		$staged = $basename = $published = '';
+		$backups = array();
+		$lock = null;
+		$begun = $committed = false;
+		$before = clone $conf->global;
+		try {
+			if ($upload && $this->stageLoginLogoUpload($file, $entity, $staged, $basename) < 0) {
+				return -1;
+			}
+			if (($remove || $upload) && is_dir($dir)) {
+				$lock = @fopen($dir.'/.logo-'.$entity.'.lock', 'c');
+				if (!$lock || !flock($lock, LOCK_EX | LOCK_NB)) {
+					throw new RuntimeException('Login logo is busy or unavailable.');
 				}
 			}
-		}
-
-		if (dolibarr_set_const($this->db, self::LOGIN_LOGO_CONST, $finalbasename, 'chaine', 0, '', $entity) <= 0
-			|| dolibarr_set_const($this->db, self::LEGACY_LOGIN_COMPANY_ICON_CONST, '', 'chaine', 0, '', $entity) <= 0
-			|| $this->deleteGlobalLoginLogoConstants() < 0) {
-			if ($this->error === '') {
-				$this->error = $this->db->lasterror();
-				$this->errors[] = $this->error;
+			if (!$this->db->begin()) {
+				throw new RuntimeException('Cannot start settings transaction.');
 			}
+			$begun = true;
+			$names = array();
+			foreach ($settings as $name => $setting) {
+				if (dolibarr_set_const($this->db, $name, $setting['value'], $setting['type'], 0, '', self::GLOBAL_CONFIG_ENTITY) <= 0) {
+					throw new RuntimeException('Cannot save global setting.');
+				}
+				$names[] = "'".$this->db->escape($name)."'";
+			}
+			if ($names) {
+				$sql = "DELETE FROM ".MAIN_DB_PREFIX."const WHERE ".$this->db->decrypt('name')." IN (".implode(',', $names).")";
+				$sql .= " AND entity <> ".self::GLOBAL_CONFIG_ENTITY;
+				if (!$this->db->query($sql)) {
+					throw new RuntimeException('Cannot retire previous entity settings.');
+				}
+			}
+			if ($upload || $remove) {
+				if (dolibarr_set_const($this->db, self::LOGIN_LOGO_CONST, $basename, 'chaine', 0, '', $entity) <= 0
+					|| dolibarr_set_const($this->db, self::LEGACY_LOGIN_COMPANY_ICON_CONST, '', 'chaine', 0, '', $entity) <= 0
+					|| $this->deleteGlobalLoginLogoConstants() < 0) {
+					throw new RuntimeException('Cannot save logo settings.');
+				}
+				// Only this entity's known filenames may be replaced or removed.
+				$dirs = array_filter(array($dir, $this->getCurrentEntityLoginLogoDirectory()));
+				foreach ($dirs as $directory) {
+					foreach (array('login-logo', 'login-company-icon') as $prefix) {
+						foreach ($this->getLoginLogoRules()['extensions'] as $ext) {
+							$path = $directory.'/'.$prefix.'-entity-'.$entity.'.'.$ext;
+							if (!is_file($path)) {
+								continue;
+							}
+							$backup = $path.'.previous-'.bin2hex(random_bytes(12));
+							if (!@rename($path, $backup)) {
+								throw new RuntimeException('Cannot preserve previous login logo.');
+							}
+							$backups[$path] = $backup;
+						}
+					}
+				}
+				if ($upload) {
+					if (!@rename($staged, $dir.'/'.$basename)) {
+						throw new RuntimeException('Cannot finalize login logo.');
+					}
+					$published = $dir.'/'.$basename;
+				}
+			}
+			if (!$this->db->commit()) {
+				throw new RuntimeException('Cannot commit settings.');
+			}
+			$committed = true;
+			return 1;
+		} catch (Throwable $e) {
+			dol_syslog('Krea2FactorAuthManager settings save failed at line '.$e->getLine(), LOG_ERR);
 			return -1;
+		} finally {
+			if ($begun && !$committed) {
+				$this->db->rollback();
+				$conf->global = $before;
+				if ($published !== '' && !@unlink($published)) {
+					dol_syslog('Krea2FactorAuthManager failed to remove uncommitted logo', LOG_ERR);
+				}
+			}
+			foreach ($backups as $path => $backup) {
+				if ($committed ? !@unlink($backup) : !@rename($backup, $path)) {
+					dol_syslog('Krea2FactorAuthManager logo recovery file retained: '.$backup, LOG_ERR);
+				}
+			}
+			if ($staged !== '' && is_file($staged) && !@unlink($staged)) {
+				dol_syslog('Krea2FactorAuthManager could not remove staged logo', LOG_WARNING);
+			}
+			if (is_resource($lock)) {
+				fclose($lock);
+			}
 		}
-
-		return 1;
 	}
 
 	/**
@@ -2168,38 +2319,7 @@ class Krea2FactorAuthManager
 	 */
 	public function deleteLoginLogo($entity = 0)
 	{
-		require_once DOL_DOCUMENT_ROOT.'/core/lib/files.lib.php';
-		$entity = $this->normalizeEntity($entity);
-
-		$dir = $this->getLoginLogoDirectory();
-		$paths = array_merge((array) glob($dir.'/login-logo-entity-'.$entity.'.*'), (array) glob($dir.'/login-company-icon-entity-'.$entity.'.*'));
-		$currententitydir = $this->getCurrentEntityLoginLogoDirectory();
-		if ($currententitydir !== '') {
-			$paths = array_merge($paths, (array) glob($currententitydir.'/login-logo-entity-'.$entity.'.*'), (array) glob($currententitydir.'/login-company-icon-entity-'.$entity.'.*'));
-		}
-		$currentpath = $this->getLoginLogoPath($entity);
-		if ($currentpath !== '' && dirname($currentpath) === $dir) {
-			$paths[] = $currentpath;
-		}
-		foreach (array_unique($paths) as $path) {
-			if (!dol_delete_file($path, 1, 1, 1, null, false, 0)) {
-				$this->error = 'Unable to delete login logo.';
-				$this->errors[] = $this->error;
-				return -1;
-			}
-		}
-
-		if (dolibarr_set_const($this->db, self::LOGIN_LOGO_CONST, '', 'chaine', 0, '', $entity) <= 0
-			|| dolibarr_set_const($this->db, self::LEGACY_LOGIN_COMPANY_ICON_CONST, '', 'chaine', 0, '', $entity) <= 0
-			|| $this->deleteGlobalLoginLogoConstants() < 0) {
-			if ($this->error === '') {
-				$this->error = $this->db->lasterror();
-				$this->errors[] = $this->error;
-			}
-			return -1;
-		}
-
-		return 1;
+		return $this->saveSettingsWithLogo(array(), $entity, array(), true);
 	}
 
 	/**
@@ -2424,6 +2544,7 @@ class Krea2FactorAuthManager
 	 */
 	public function clearGoogleLoginPendingChallenge()
 	{
+		unset($_SESSION[self::GOOGLE_NONCE_SESSION]);
 		unset($_SESSION[self::GOOGLE_LOGIN_PENDING_SESSION]);
 		unset($_SESSION[self::GOOGLE_LOGIN_SUBMITTED_TOTP_SESSION]);
 		$this->clearGoogleLoginReturnEmail();
@@ -3285,6 +3406,7 @@ class Krea2FactorAuthManager
 		$globalmandatory = $this->isMandatoryEnrollmentPromptEnabled();
 		$googlefieldsql = $this->getGoogleLoginEmailSqlExpression();
 		$googlepolicyavailable = $this->isGoogleTwoFactorAvailable();
+		$passwordmaxdays = $this->getPasswordExpirationMaxDays();
 		if ($offset < 0) {
 			$offset = 0;
 		}
@@ -3336,12 +3458,12 @@ class Krea2FactorAuthManager
 				$enabled = ((string) $obj->secret !== '');
 				$exempt = ((string) $obj->mandatory_exempt === '1');
 				$googleemails = trim((string) $obj->google_login_emails);
-				$googleconfigured = ($googleemails !== '');
+				$googleconfigured = ($googlepolicyavailable && (int) $obj->google2fa_sort === 1);
 				$googlepolicysatisfied = ($googlepolicyavailable && $googleconfigured);
 				$mandatory = (((string) $obj->mandatory_required === '1' || $globalmandatory) && !$enabled && !$exempt && !$googlepolicysatisfied);
 				$passwordexpirationenabled = ((string) $obj->password_expiration_enabled === '1');
 				$passwordlastchangedat = empty($obj->datelastpassvalidation) ? (int) $obj->password_expiration_enabled_at : $this->db->jdate($obj->datelastpassvalidation);
-				$passwordexpiresat = ($passwordexpirationenabled && $passwordlastchangedat > 0) ? dol_time_plus_duree($passwordlastchangedat, $this->getPasswordExpirationMaxDays(), 'd') : 0;
+				$passwordexpiresat = ($passwordexpirationenabled && $passwordlastchangedat > 0) ? dol_time_plus_duree($passwordlastchangedat, $passwordmaxdays, 'd') : 0;
 				$users[] = array(
 					'rowid' => (int) $obj->rowid,
 					'login' => (string) $obj->login,
@@ -3555,9 +3677,61 @@ class Krea2FactorAuthManager
 	 * @param string $googlefieldsql SQL expression for module Google login emails
 	 * @return string                SQL condition
 	 */
-	private function buildGoogleConfiguredSql($googlefieldsql)
+	private function buildGoogleConfiguredSql($googlefieldsql, $domains = null, $useextrafield = null)
 	{
-		return "TRIM(COALESCE(".$googlefieldsql.", '')) <> ''";
+		$assigned = "TRIM(COALESCE(".$googlefieldsql.", '')) <> ''";
+		if (!$this->isGoogleLoginCoreAvailable() || $googlefieldsql === "''") {
+			return '0 = 1';
+		}
+		$domains = $domains ?? $this->getGoogleAllowedDomains();
+		$useextrafield = $useextrafield ?? $this->isGoogleLoginEmailExtrafieldEnabled();
+		$fields = $useextrafield ? array($googlefieldsql) : array('u.email', 'u.email_oauth2');
+		$matches = array();
+		foreach ($fields as $field) {
+			$addresses = "LOWER(REPLACE(COALESCE(".$field.", ''), ' ', ''))";
+			if (!$domains) {
+				$matches[] = $addresses." LIKE '%@%'";
+			}
+			foreach ($domains as $domain) {
+				// Domains are normalized DNS names. Match a whole comma-delimited address.
+				$suffix = "'%@".$this->db->escape($domain);
+				$matches[] = $addresses." LIKE ".$suffix."'";
+				if ($useextrafield) {
+					$matches[] = $addresses." LIKE ".$suffix.",%'";
+				}
+			}
+		}
+		return '('.$assigned.' AND ('.implode(' OR ', $matches).'))';
+	}
+
+	/** Preflight a Google policy change without exposing any account details. */
+	public function canApplyGoogleLoginPolicy($normalizeddomains, $useextrafield, $totpavailable = null)
+	{
+		$field = $this->getGoogleLoginEmailSqlExpression();
+		if ($field === "''") {
+			return false;
+		}
+		$domains = $this->normalizeGoogleAllowedDomainsInput($normalizeddomains);
+		$allowed = $this->buildGoogleConfiguredSql($field, $domains === '' ? array() : explode(',', $domains), $useextrafield);
+		$sql = "SELECT 1 FROM ".MAIN_DB_PREFIX."user as u";
+		$sql .= " INNER JOIN ".MAIN_DB_PREFIX."user_extrafields as uef ON uef.fk_object = u.rowid";
+		$sql .= " WHERE u.entity IN (".getEntity('user').") AND u.statut = 1";
+		$sql .= " AND TRIM(COALESCE(".$field.", '')) <> '' AND NOT (".$allowed.")";
+		$sql .= " AND NOT EXISTS (SELECT 1 FROM ".MAIN_DB_PREFIX."user_param as p";
+		$sql .= " WHERE p.fk_user = u.rowid AND p.entity = ".self::GLOBAL_USER_PARAM_ENTITY;
+		$sql .= " AND ((p.param IN ('".self::PARAM_PASSWORD_EXPIRATION_ENABLED."', '".self::PARAM_MANDATORY_EXEMPT."') AND p.value = '1')";
+		if ($totpavailable ?? $this->isTotpEnrollmentAvailable()) {
+			$sql .= " OR (p.param = '".self::PARAM_SECRET."' AND p.value <> '')";
+		}
+		$sql .= ")) LIMIT 1";
+		$result = $this->db->query($sql);
+		if (!$result) {
+			dol_syslog('Krea2FactorAuthManager failed to check Google login policy', LOG_ERR);
+			return false;
+		}
+		$safe = !$this->db->num_rows($result);
+		$this->db->free($result);
+		return $safe;
 	}
 
 	/**
@@ -3612,6 +3786,11 @@ class Krea2FactorAuthManager
 	 */
 	public function migrateEntityScopedUserParamsToGlobal()
 	{
+		// Once migrated, an absent global row means a deliberate clear.
+		// Re-activation must never restore a lock or an old authenticator.
+		if ($this->isGlobalUserStorageReady()) {
+			return 1;
+		}
 		$params = $this->getModuleUserParamNames();
 		if (!count($params)) {
 			return 1;
@@ -3652,11 +3831,10 @@ class Krea2FactorAuthManager
 		}
 		$this->db->free($resql);
 
-		if (!count($rows)) {
-			return 1;
+		if (!$this->db->begin()) {
+			$this->error = $this->db->lasterror();
+			return -1;
 		}
-
-		$this->db->begin();
 		foreach ($rows as $row) {
 			$sql = "SELECT p.fk_user";
 			$sql .= " FROM ".MAIN_DB_PREFIX."user_param as p";
@@ -3693,7 +3871,15 @@ class Krea2FactorAuthManager
 			}
 		}
 
-		$this->db->commit();
+		if (dolibarr_set_const($this->db, self::GLOBAL_MIGRATION_DONE, '1', 'yesno', 0, '', self::GLOBAL_CONFIG_ENTITY) <= 0
+			|| !$this->db->commit()) {
+			$this->error = $this->db->lasterror();
+			$this->errors[] = $this->error;
+			$this->db->rollback();
+			dol_syslog('Krea2FactorAuthManager failed to commit the global policy migration', LOG_ERR);
+			return -1;
+		}
+		$this->globalUserStorageReady = true;
 		return 1;
 	}
 
@@ -4078,7 +4264,7 @@ class Krea2FactorAuthManager
 		}
 
 		$entities = array(self::GLOBAL_USER_PARAM_ENTITY);
-		if ($fallbackentity !== self::GLOBAL_USER_PARAM_ENTITY) {
+		if ($fallbackentity !== self::GLOBAL_USER_PARAM_ENTITY && !$this->isGlobalUserStorageReady()) {
 			$entities[] = $fallbackentity;
 		}
 
@@ -4119,6 +4305,9 @@ class Krea2FactorAuthManager
 	 */
 	private function setGlobalUserParams(User $targetuser, array $params, $invalidatesessions = false)
 	{
+		if (!$this->isUserVisibleInCurrentEntity((int) $targetuser->id) || $this->ensureGlobalStorageMigrated() < 0) {
+			return -1;
+		}
 		$result = $this->setGlobalUserParamValues((int) $targetuser->id, $params, $invalidatesessions);
 		if ($result < 0) {
 			return -1;
@@ -4159,7 +4348,9 @@ class Krea2FactorAuthManager
 			return -1;
 		}
 
-		$this->db->begin();
+		if (!$this->db->begin()) {
+			return -1;
+		}
 
 		$sql = "DELETE FROM ".MAIN_DB_PREFIX."user_param";
 		$sql .= " WHERE fk_user = ".$userid;
@@ -4210,7 +4401,10 @@ class Krea2FactorAuthManager
 			return -1;
 		}
 
-		$this->db->commit();
+		if (!$this->db->commit()) {
+			$this->db->rollback();
+			return -1;
+		}
 		return 1;
 	}
 
@@ -4360,28 +4554,24 @@ class Krea2FactorAuthManager
 		return $this->getGlobalConstString(self::ACTIVATION_SCOPE_CONST, 'independent') === 'global';
 	}
 
-	/**
-	 * Ensure older entity-scoped state is available in global scope.
-	 *
-	 * @return void
-	 */
+	private function isGlobalUserStorageReady()
+	{
+		if (!$this->globalUserStorageReady) {
+			$this->globalUserStorageReady = (string) dolibarr_get_const($this->db, self::GLOBAL_MIGRATION_DONE, self::GLOBAL_CONFIG_ENTITY) === '1';
+		}
+		return $this->globalUserStorageReady;
+	}
+
+	/** @return int Positive once both settings and user policies are migrated. */
 	public function ensureGlobalStorageMigrated()
 	{
-		static $checked = false;
-		if ($checked) {
-			return;
+		if ($this->isGlobalUserStorageReady()) {
+			return 1;
 		}
-		$checked = true;
-
-		if (dolibarr_get_const($this->db, self::GLOBAL_MIGRATION_DONE, self::GLOBAL_CONFIG_ENTITY) === '1') {
-			return;
+		if ($this->migrateEntityScopedConfigToGlobal($this->getModuleGlobalConfigTypes()) < 0) {
+			return -1;
 		}
-
-		$resultconfig = $this->migrateEntityScopedConfigToGlobal($this->getModuleGlobalConfigTypes());
-		$resultusers = $this->migrateEntityScopedUserParamsToGlobal();
-		if ($resultconfig > 0 && $resultusers > 0) {
-			dolibarr_set_const($this->db, self::GLOBAL_MIGRATION_DONE, '1', 'yesno', 0, '', self::GLOBAL_CONFIG_ENTITY);
-		}
+		return $this->migrateEntityScopedUserParamsToGlobal();
 	}
 
 	/**

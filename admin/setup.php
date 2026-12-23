@@ -87,7 +87,10 @@ $error = 0;
 
 $form = new Form($db);
 $manager = new Krea2FactorAuthManager($db);
-$manager->ensureGlobalStorageMigrated();
+if ($manager->ensureGlobalStorageMigrated() < 0) {
+	dol_syslog('Krea2FactorAuth policy migration failed', LOG_ERR);
+	accessforbidden('Krea2FactorAuthPolicyMigrationFailed');
+}
 if ($manager->deleteGlobalLoginLogoConstants() < 0) {
 	setEventMessages($manager->error, $manager->errors, 'warnings');
 }
@@ -175,34 +178,15 @@ if ($action == 'save_settings') {
 		), $settings);
 	}
 
-	$result = 1;
-	foreach ($settings as $constname => $setting) {
-		if (dolibarr_set_const($db, $constname, $setting['value'], $setting['type'], 0, '', Krea2FactorAuthManager::GLOBAL_CONFIG_ENTITY) <= 0) {
-			$result = -1;
+	$upload = array();
+	foreach (array('login_logo', 'login_company_icon') as $field) {
+		if (isset($_FILES[$field]) && (int) $_FILES[$field]['error'] !== UPLOAD_ERR_NO_FILE) {
+			$upload = $_FILES[$field];
 			break;
 		}
 	}
-
-	if ($result > 0) {
-		$constnames = array();
-		foreach (array_keys($settings) as $constname) {
-			$constnames[] = "'".$db->escape($constname)."'";
-		}
-		$sql = "DELETE FROM ".MAIN_DB_PREFIX."const";
-		$sql .= " WHERE ".$db->decrypt('name')." IN (".implode(',', $constnames).")";
-		$sql .= " AND entity <> ".((int) Krea2FactorAuthManager::GLOBAL_CONFIG_ENTITY);
-		$result = $db->query($sql) ? 1 : -1;
-	}
-
-	if ($result > 0 && (GETPOSTINT('remove_login_logo') || GETPOSTINT('remove_login_company_icon'))) {
-		$result = $manager->deleteLoginLogo($currententityid);
-	}
-
-	if ($result > 0 && !empty($_FILES['login_logo']['name'])) {
-		$result = $manager->storeLoginLogoUpload($_FILES['login_logo'], $currententityid);
-	} elseif ($result > 0 && !empty($_FILES['login_company_icon']['name'])) {
-		$result = $manager->storeLoginLogoUpload($_FILES['login_company_icon'], $currententityid);
-	}
+	$remove = GETPOSTINT('remove_login_logo') || GETPOSTINT('remove_login_company_icon');
+	$result = $manager->saveSettingsWithLogo($settings, $currententityid, $upload, $remove);
 
 	if ($result <= 0) {
 		$error++;

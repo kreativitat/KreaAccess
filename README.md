@@ -46,7 +46,9 @@ If LDAP checks your passwords, select `ldap` as the primary authentication mode 
 
 Users open the module's enrollment page, scan the QR code in their authenticator and verify a code to finish enrollment. An administrator viewing another user's card sees that user's status, without receiving their enrollment QR code.
 
-Enrolled users cannot disable their own two-factor authentication. A Dolibarr super administrator, represented by an administrator attached to entity 0, can deactivate it from the affected user's card so the user can enroll again. Ordinary company administrators cannot disable an enrolled account or enroll an authenticator on another user's behalf.
+Enrolled users cannot disable their own two-factor authentication. To recover a lost authenticator, a Dolibarr super administrator (an administrator attached to entity 0) verifies the user's identity, opens **Access Management**, finds the account and selects **Reset 2FA**. Confirm **Reset enrollment** to invalidate the previous authenticator and sessions. The user completes fresh setup in their own session. An active Google login can satisfy the mandatory enrollment policy.
+
+When **Enrollment prompt mode** is **Off**, existing authenticators still protect login and the TOTP actions are hidden. An authorized administrator must first enable enrollment in the global module settings. Confirm the user's replacement authenticator works before restoring the previous mode.
 
 ## Google login
 
@@ -57,16 +59,20 @@ When Dolibarr provides the native Google OAuth provider, the module adds a **Goo
 3. Configure allowed domains and any login-email policy you require.
 4. Keep `krea2factorauth` first in `htdocs/conf/conf.php`, including before `googleoauth`.
 
-Module-initiated Google login uses its own callback to apply the selected company, domain and login-email policies. The domain allow-list checks the user's OAuth email when present, otherwise the Dolibarr user email.
+The module callback checks the selected company, the one-time sign-in request and the actual Google address. With custom login emails enabled, at least one configured alias must match an allowed domain. In native mode, check the Dolibarr email and OAuth email. Access Management flags blocked mappings. Correct the login address or the permitted domains before relying on Google as the account's only second factor. A blocked mapping never grants password-only access.
 
 ## Development and security
 
-Run the synthetic authentication regression suite without a database or external service:
+Run the isolated tests with PHP CLI, PDO SQLite and ZIP. They use synthetic accounts and an in-memory database.
 
 ```bash
 composer install --no-dev --no-plugins --no-scripts
 php tests/authentication_provider_test.php
+php tests/policy_storage_test.php
+php tests/package_test.php
 ```
+
+Build the installer with `php build/buildzip.php`. Review the explicit file list in that script whenever runtime files or locked dependencies change. The builder checks the archive before replacing the versioned ZIP in PHP's temporary directory and prints its path.
 
 Read [SECURITY.md](SECURITY.md) for secure configuration and vulnerability reporting, and [ChangeLog.md](ChangeLog.md) for release changes.
 

@@ -1,9 +1,10 @@
-#!/usr/bin/env php -d memory_limit=256M
+#!/usr/bin/env php
 <?php
 /**
  * buildzip.php
  *
  * Copyright (c) 2023-2025 Eric Seigne <eric.seigne@cap-rel.fr>
+ * Copyright (C) 2026 Kreativität Works <mail@kreativitat.com>
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU Affero General Public License as
@@ -19,320 +20,252 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
-/*
-   The goal of that php CLI script is to make zip package of your module
-   as an alternative to web "build zip" or "perl script makepack"
-*/
-
-// ============================================= configuration
-
-/**
- * list of files & dirs of your module
- *
- * @var string[]
- */
-$listOfModuleContent = [
-	'admin',
-	'ajax',
-	'backport',
-	'class',
-	'composer.json',
-	'composer.lock',
-	'css',
-	'COPYING',
-	'core',
-	'img',
-	'js',
-	'langs',
-	'LICENSE',
-	'lib',
-	'public',
-	'sql',
-	'tpl',
-	'user',
-	'vendor',
-	'*.md',
-	'*.json',
-	'*.php',
-	'modulebuilder.txt',
-];
-
-/**
- * if you want to exclude some files from your zip
- *
- * @var string[]
- */
-$exclude_list = [
-	'/^.git$/',
-	'/^.github$/',
-	'/^__MACOSX$/',
-	'/^\.DS_Store$/',
-	'/^\._.*$/',
-	'/^AGENTS\.md$/',
-	'/^ChangeLog\.md$/',
-	'/^demo$/',
-	'/^docs$/',
-	'/^phpunit\.xml(\.dist)?$/',
-	'/^test$/',
-	'/^tests$/',
-	'/.*\.phpproj$/',
-	'/.*\.sln$/',
-	'/.*js.map/',
-	'/DEV.md/'
-];
-
-// ============================================= end of configuration
-
-/**
- * auto detect module name and version from file name
- *
- * @return  (string|string)[] module name and module version
- */
-function detectModule()
-{
-	$name  = $version = "";
-	$tab = glob("core/modules/mod*.class.php");
-	if (count($tab) == 0) {
-		echo "[fail] Error on auto detect data : there is no mod*.class.php file into core/modules dir\n";
-		exit(-1);
-	}
-	if (count($tab) == 1) {
-		$file = $tab[0];
-		$pattern = "/.*mod(?<mod>.*)\.class\.php/";
-		if (preg_match_all($pattern, $file, $matches)) {
-			$name = strtolower(reset($matches['mod']));
-		}
-
-		echo "extract data from $file\n";
-		if (!file_exists($file) || $name == "") {
-			echo "[fail] Error on auto detect data\n";
-			exit(-2);
-		}
-	} else {
-		echo "[fail] Error there is more than one mod*.class.php file into core/modules dir\n";
-		exit(-3);
-	}
-
-	//extract version from file
-	$contents = file_get_contents($file);
-	$pattern = "/^.*this->version\s*=\s*'(?<version>.*)'\s*;.*\$/m";
-
-	// search, and store all matching occurrences in $matches
-	if (preg_match_all($pattern, $contents, $matches)) {
-		$version = reset($matches['version']);
-	}
-
-	if (version_compare($version, '0.0.1', '>=') != 1) {
-		echo "[fail] Error auto extract version fail\n";
-		exit(-4);
-	}
-
-	echo "module name = $name, version = $version\n";
-	return [(string) $name, (string) $version];
+if (PHP_SAPI !== 'cli') {
+	http_response_code(403);
+	exit;
 }
 
 /**
- * delete recursively a directory
- *
- * @param   string  $dir  dir path to delete
- *
- * @return bool true on success or false on failure.
+ * Every listed file must be present. Review the runtime paths when changing
+ * dependencies. Never discover distributable content from the local checkout.
  */
-function delTree($dir)
+function installerPaths()
 {
-	$files = array_diff(scandir($dir), array('.', '..'));
-	foreach ($files as $file) {
-		(is_dir("$dir/$file")) ? delTree("$dir/$file") : secureUnlink("$dir/$file");
+	$groups = [
+		'' => [
+			'COPYING', 'LICENSE', 'README.md', 'SECURITY.md', 'composer.json', 'composer.lock',
+			'krea2factorauthindex.php',
+		],
+		'admin' => ['about.php', 'google.php', 'setup.php', 'users.php'],
+		'class' => ['actions_krea2factorauth.class.php', 'krea2factorauthmanager.class.php'],
+		'core/login' => ['functions_krea2factorauth.php'],
+		'core/modules' => ['modKrea2FactorAuth.class.php'],
+		'core/tpl' => ['login.tpl.php'],
+		'core/triggers' => ['interface_99_modKrea2FactorAuth_PasswordHistory.class.php'],
+		'css' => ['krea2factorauth.css'],
+		'img' => ['default-logo.png', 'logo.png', 'panela.png', 'shield.png', 'shield_black.png'],
+		'js' => ['krea2factorauth.js'],
+		'langs/de_DE' => ['krea2factorauth.lang'],
+		'langs/en_US' => ['krea2factorauth.lang'],
+		'langs/es_ES' => ['krea2factorauth.lang'],
+		'langs/fr_FR' => ['krea2factorauth.lang'],
+		'langs/pt_PT' => ['krea2factorauth.lang'],
+		'lib' => ['krea2factorauth.lib.php'],
+		'public' => [
+			'google_app.php', 'google_login.php', 'google_oauthcallback.php', 'login_company_icon.php',
+			'login_logo.php', 'privacy.php', 'terms.php',
+		],
+		'sql' => [
+			'dolibarr_allversions.sql', 'llx_krea2factorauth_password_history.key.sql',
+			'llx_krea2factorauth_password_history.sql',
+		],
+		'user' => ['2fa_setup.php', 'enrollment.php', 'password_change.php'],
+		'vendor' => ['autoload.php'],
+		'vendor/bacon/bacon-qr-code' => ['LICENSE', 'composer.json'],
+		'vendor/bacon/bacon-qr-code/src' => ['Writer.php'],
+		'vendor/bacon/bacon-qr-code/src/Common' => [
+			'BitArray.php', 'BitMatrix.php', 'BitUtils.php', 'CharacterSetEci.php', 'EcBlock.php',
+			'EcBlocks.php', 'ErrorCorrectionLevel.php', 'FormatInformation.php', 'Mode.php',
+			'ReedSolomonCodec.php', 'Version.php',
+		],
+		'vendor/bacon/bacon-qr-code/src/Encoder' => [
+			'BlockPair.php', 'ByteMatrix.php', 'Encoder.php', 'MaskUtil.php', 'MatrixUtil.php',
+			'QrCode.php',
+		],
+		'vendor/bacon/bacon-qr-code/src/Exception' => [
+			'ExceptionInterface.php', 'InvalidArgumentException.php', 'OutOfBoundsException.php',
+			'RuntimeException.php', 'UnexpectedValueException.php', 'WriterException.php',
+		],
+		'vendor/bacon/bacon-qr-code/src/Renderer' => ['ImageRenderer.php', 'PlainTextRenderer.php', 'RendererInterface.php'],
+		'vendor/bacon/bacon-qr-code/src/Renderer/Color' => [
+			'Alpha.php', 'Cmyk.php', 'ColorInterface.php', 'Gray.php', 'Rgb.php',
+		],
+		'vendor/bacon/bacon-qr-code/src/Renderer/Eye' => [
+			'CompositeEye.php', 'EyeInterface.php', 'ModuleEye.php', 'SimpleCircleEye.php',
+			'SquareEye.php',
+		],
+		'vendor/bacon/bacon-qr-code/src/Renderer/Image' => [
+			'EpsImageBackEnd.php', 'ImageBackEndInterface.php', 'ImagickImageBackEnd.php',
+			'SvgImageBackEnd.php', 'TransformationMatrix.php',
+		],
+		'vendor/bacon/bacon-qr-code/src/Renderer/Module' => [
+			'DotsModule.php', 'ModuleInterface.php', 'RoundnessModule.php', 'SquareModule.php',
+		],
+		'vendor/bacon/bacon-qr-code/src/Renderer/Module/EdgeIterator' => ['Edge.php', 'EdgeIterator.php'],
+		'vendor/bacon/bacon-qr-code/src/Renderer/Path' => [
+			'Close.php', 'Curve.php', 'EllipticArc.php', 'Line.php', 'Move.php', 'OperationInterface.php',
+			'Path.php',
+		],
+		'vendor/bacon/bacon-qr-code/src/Renderer/RendererStyle' => [
+			'EyeFill.php', 'Fill.php', 'Gradient.php', 'GradientType.php', 'RendererStyle.php',
+		],
+		'vendor/composer' => [
+			'ClassLoader.php', 'InstalledVersions.php', 'LICENSE', 'autoload_classmap.php',
+			'autoload_namespaces.php', 'autoload_psr4.php', 'autoload_real.php', 'autoload_static.php',
+			'installed.json', 'installed.php', 'platform_check.php',
+		],
+		'vendor/dasprid/enum' => ['LICENSE', 'composer.json'],
+		'vendor/dasprid/enum/src' => ['AbstractEnum.php', 'EnumMap.php', 'NullValue.php'],
+		'vendor/dasprid/enum/src/Exception' => [
+			'CloneNotSupportedException.php', 'ExceptionInterface.php', 'ExpectationException.php',
+			'IllegalArgumentException.php', 'MismatchException.php', 'SerializeNotSupportedException.php',
+			'UnserializeNotSupportedException.php',
+		],
+		'vendor/robthree/twofactorauth' => ['LICENSE', 'composer.json'],
+		'vendor/robthree/twofactorauth/lib' => ['TwoFactorAuth.php', 'TwoFactorAuthException.php'],
+		'vendor/robthree/twofactorauth/lib/Providers/Qr' => [
+			'BaconQrCodeProvider.php', 'BaseHTTPQRCodeProvider.php', 'EndroidQrCodeProvider.php',
+			'EndroidQrCodeWithLogoProvider.php', 'GoogleChartsQrCodeProvider.php', 'HandlesDataUri.php',
+			'IQRCodeProvider.php', 'ImageChartsQRCodeProvider.php', 'QRException.php',
+			'QRServerProvider.php', 'QRicketProvider.php',
+		],
+		'vendor/robthree/twofactorauth/lib/Providers/Rng' => [
+			'CSRNGProvider.php', 'HashRNGProvider.php', 'IRNGProvider.php', 'MCryptRNGProvider.php',
+			'OpenSSLRNGProvider.php', 'RNGException.php',
+		],
+		'vendor/robthree/twofactorauth/lib/Providers/Time' => [
+			'HttpTimeProvider.php', 'ITimeProvider.php', 'LocalMachineTimeProvider.php',
+			'NTPTimeProvider.php', 'TimeException.php',
+		],
+	];
+	$paths = [];
+	foreach ($groups as $dir => $files) {
+		foreach ($files as $file) {
+			$paths[] = ($dir === '' ? '' : $dir.'/').$file;
+		}
 	}
-	return rmdir($dir);
+	return $paths;
 }
 
-
-/**
- * do a secure delete file/dir with double check
- * (don't trust unlink return)
- *
- * @param   string  $path  full path to delete
- *
- * @return bool true on success ($path does not exists at the end of process), else exit
- */
-function secureUnlink($path)
+/** Reject links in any component and keep the exact bytes used for ZIP validation. */
+function readInstallerFile($root, $relative)
 {
-	if (file_exists($path)) {
-		if (unlink($path)) {
-			//then check if really deleted
-			clearstatcache();
-			if (file_exists($path)) {	// @phpstan-ignore-line
-				echo "[fail] unlink of $path fail !\n";
-				exit(-5);
+	$path = $root.'/'.$relative;
+	if (realpath($path) !== $path || !is_file($path) || !is_readable($path) || stat($path)['nlink'] !== 1) {
+		throw new RuntimeException('Missing, linked or unreadable installer file: '.$relative);
+	}
+	$data = file_get_contents($path);
+	if ($data === false || $data === '') {
+		throw new RuntimeException('Empty or unreadable installer file: '.$relative);
+	}
+	return $data;
+}
+
+/** Read Composer 2 metadata without executing code from the build directory. */
+function installerPackageVersions($json)
+{
+	$metadata = json_decode($json, true);
+	if (empty($metadata['packages']) || !is_array($metadata['packages'])) {
+		throw new RuntimeException('Invalid Composer package metadata.');
+	}
+	$versions = [];
+	foreach ($metadata['packages'] as $package) {
+		if (empty($package['name']) || empty($package['version']) || empty($package['dist']['reference'])
+			|| empty($package['source']['reference']) || isset($versions[$package['name']])) {
+			throw new RuntimeException('Invalid or duplicate Composer package.');
+		}
+		$versions[$package['name']] = [$package['version'], $package['source']['reference'], $package['dist']['reference']];
+	}
+	ksort($versions);
+	return $versions;
+}
+
+function verifyInstallerArchive($path, array $entries)
+{
+	$zip = new ZipArchive();
+	if ($zip->open($path, ZipArchive::CHECKCONS) !== true) {
+		throw new RuntimeException('Unable to reopen the installer ZIP.');
+	}
+	try {
+		if ($zip->numFiles !== count($entries)) {
+			throw new RuntimeException('Unexpected installer file count.');
+		}
+		for ($i = 0; $i < $zip->numFiles; $i++) {
+			$name = $zip->getNameIndex($i);
+			if (!isset($entries[$name]) || $zip->getFromIndex($i) !== $entries[$name]) {
+				throw new RuntimeException('Unexpected or damaged installer entry.');
 			}
-		} else {
-			echo "[fail] unlink of $path fail !\n";
-			exit(-6);
+			unset($entries[$name]);
 		}
+	} finally {
+		$zip->close();
 	}
-	return true;
 }
 
-/**
- * create a directory and check if dir exists
- *
- * @param   string  $path  path to make
- *
- * @return bool true on success ($path exists at the end of process), else exit
- */
-function mkdirAndCheck($path)
+function buildInstaller($root, $outputDirectory)
 {
-	if (mkdir($path)) {
-		clearstatcache();
-		if (is_dir($path)) {
-			return true;
+	if (!class_exists('ZipArchive')) {
+		throw new RuntimeException('The PHP ZIP extension is required.');
+	}
+	$files = [];
+	foreach (installerPaths() as $relative) {
+		$files[$relative] = readInstallerFile($root, $relative);
+	}
+	$locked = installerPackageVersions($files['composer.lock']);
+	$installed = installerPackageVersions($files['vendor/composer/installed.json']);
+	if ($installed !== $locked || array_keys($locked) !== ['bacon/bacon-qr-code', 'dasprid/enum', 'robthree/twofactorauth']) {
+		throw new RuntimeException('Dependencies differ from the lock file or installer manifest. Run composer install --no-dev and review the manifest.');
+	}
+
+	$descriptor = $files['core/modules/modKrea2FactorAuth.class.php'];
+	if (preg_match_all('/^\s*\$this->version\s*=\s*\'([0-9]+\.[0-9]+\.[0-9]+)\'\s*;/m', $descriptor, $matches) !== 1) {
+		throw new RuntimeException('Expected one full semantic version in the module descriptor.');
+	}
+	$output = $outputDirectory.'/module_krea2factorauth-'.$matches[1][0].'.zip';
+	if (!is_dir($outputDirectory) || !is_writable($outputDirectory) || is_link($output)) {
+		throw new RuntimeException('Invalid installer destination.');
+	}
+
+	$entries = ['krea2factorauth/' => ''];
+	foreach ($files as $relative => $contents) {
+		$parts = explode('/', $relative);
+		$filename = array_pop($parts);
+		$directory = 'krea2factorauth/';
+		foreach ($parts as $part) {
+			$directory .= $part.'/';
+			$entries[$directory] = '';
 		}
+		$entries[$directory.$filename] = $contents;
 	}
-	echo "[fail] Error on $path (mkdir)\n";
-	exit(7);
-}
 
-/**
- * check if that filename is concerned by exclude filter
- *
- * @param   string  $filename  file name to check
- *
- * @return bool true if file is in excluded list
- */
-function is_excluded($filename)
-{
-	global $exclude_list;
-	$count = 0;
-	$notused = preg_filter($exclude_list, '1', $filename, -1, $count);
-	if ($count > 0) {
-		echo " - exclude $filename\n";
-		return true;
+	// A failed build must never overwrite a previous release with a partial ZIP.
+	$tmp = tempnam($outputDirectory, 'krea2factorauth-');
+	if ($tmp === false) {
+		throw new RuntimeException('Unable to stage the installer.');
 	}
-	return false;
-}
-
-/**
- * recursive copy files & dirs
- *
- * @param   string  $src  source dir
- * @param   string  $dst  target dir
- *
- * @return bool true on success or false on failure.
- */
-function rcopy($src, $dst)
-{
-	if (is_dir($src)) {
-		// Make the destination directory if not exist
-		mkdirAndCheck($dst);
-		// open the source directory
-		$dir = opendir($src);
-
-		// Loop through the files in source directory
-		while ($file = readdir($dir)) {
-			if (($file != '.') && ($file != '..')) {
-				if (is_excluded($file)) {
-					continue;
-				}
-				if (is_dir($src . '/' . $file)) {
-					// Recursively calling custom copy function
-					// for sub directory
-					if (!rcopy($src . '/' . $file, $dst . '/' . $file)) {
-						return false;
-					}
-				} else {
-					if (!is_excluded($file)) {
-						if (!copy($src . '/' . $file, $dst . '/' . $file)) {
-							return false;
-						}
-					}
-				}
+	try {
+		$zip = new ZipArchive();
+		if ($zip->open($tmp, ZipArchive::CREATE | ZipArchive::OVERWRITE) !== true) {
+			throw new RuntimeException('Unable to create the installer ZIP.');
+		}
+		foreach ($entries as $name => $data) {
+			$added = substr($name, -1) === '/' ? $zip->addEmptyDir($name) : $zip->addFromString($name, $data);
+			if (!$added) {
+				throw new RuntimeException('Unable to add installer entry: '.$name);
 			}
 		}
-		closedir($dir);
-	} elseif (is_file($src)) {
-		if (!is_excluded($src)) {
-			if (!copy($src, $dst)) {
-				return false;
-			}
+		if (!$zip->close()) {
+			throw new RuntimeException('Unable to complete the installer ZIP.');
 		}
-	}
-	return true;
-}
-
-/**
- * build a zip file with only php code and no external depends
- * on "zip" exec for example
- *
- * @param   string  	$folder  folder to use as zip root
- * @param   ZipArchive  $zip     zip object (ZipArchive)
- * @param   string  	$root    relative root path into the zip
- *
- * @return bool true on success or false on failure.
- */
-function zipDir($folder, &$zip, $root = "")
-{
-	foreach (new \DirectoryIterator($folder) as $f) {
-		if ($f->isDot()) {
-			continue;
-		} //skip . ..
-		$src = $folder . '/' . $f;
-		$dst = substr($f->getPathname(), strlen($root));
-		if ($f->isDir()) {
-			if ($zip->addEmptyDir($dst)) {
-				if (zipDir($src, $zip, $root)) {
-					continue;
-				} else {
-					return false;
-				}
-			} else {
-				return false;
-			}
+		verifyInstallerArchive($tmp, $entries);
+		if (!rename($tmp, $output)) {
+			throw new RuntimeException('Unable to publish the installer ZIP.');
 		}
-		if ($f->isFile()) {
-			if (! $zip->addFile($src, $dst)) {
-				return false;
-			}
-		}
-	}
-	return true;
-}
-
-/**
- * main part of script
- */
-
-list($mod, $version) = detectModule();
-$outzip = sys_get_temp_dir() . "/module_" . $mod . "-" . $version . ".zip";
-if (file_exists($outzip)) {
-	secureUnlink($outzip);
-}
-
-//copy all sources into system temp directory
-$tmpdir = tempnam(sys_get_temp_dir(), $mod . "-module");
-secureUnlink($tmpdir);
-mkdirAndCheck($tmpdir);
-$dst = $tmpdir . "/" . $mod;
-mkdirAndCheck($dst);
-
-foreach ($listOfModuleContent as $moduleContent) {
-	foreach (glob($moduleContent) as $entry) {
-		if (!rcopy($entry, $dst . '/' . $entry)) {
-			echo "[fail]  Error on copy " . $entry . " to " . $dst . "/" . $entry . "\n";
-			echo "Please take time to analyze the problem and fix the bug\n";
-			exit(-8);
+		return $output;
+	} finally {
+		unset($zip);
+		if (is_file($tmp)) {
+			unlink($tmp);
 		}
 	}
 }
 
-$z = new ZipArchive();
-$z->open($outzip, ZIPARCHIVE::CREATE);
-zipDir($tmpdir, $z, $tmpdir . '/');
-$z->close();
-delTree($tmpdir);
-if (file_exists($outzip)) {
-	echo "[success] module archive is ready : $outzip ...\n";
-} else {
-	echo "[fail] build zip error\n";
-	exit(-9);
+if (realpath($_SERVER['SCRIPT_FILENAME']) === __FILE__) {
+	try {
+		$output = buildInstaller(dirname(__DIR__), sys_get_temp_dir());
+		echo '[success] module archive is ready: '.$output."\n";
+	} catch (Throwable $e) {
+		fwrite(STDERR, '[fail] '.$e->getMessage()."\n");
+		exit(1);
+	}
 }

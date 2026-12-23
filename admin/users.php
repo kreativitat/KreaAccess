@@ -189,7 +189,10 @@ if (!$removefilterrequested) {
 }
 $error = 0;
 
-$manager->ensureGlobalStorageMigrated();
+if ($manager->ensureGlobalStorageMigrated() < 0) {
+	dol_syslog('Krea2FactorAuth policy migration failed', LOG_ERR);
+	accessforbidden('Krea2FactorAuthPolicyMigrationFailed');
+}
 if ($manager->deleteGlobalLoginLogoConstants() < 0) {
 	setEventMessages($manager->error, $manager->errors, 'warnings');
 }
@@ -542,6 +545,8 @@ if ($issuperadmin) {
 				$googlelabelkey = "Krea2FactorAuthGoogleEmailMissing";
 				if (!empty($policyuser['google'])) {
 					$googlelabelkey = $googleismandatory ? "Krea2FactorAuthGoogleMandatory" : "Krea2FactorAuthGoogleConfigured";
+				} elseif ($policyuser['google_email'] !== '') {
+					$googlelabelkey = "Krea2FactorAuthGoogleMappingBlocked";
 				}
 				$googlelabel = $langs->trans($googlelabelkey);
 				$googleclass = !empty($policyuser['google']) ? ($googleismandatory ? 'mandatory' : 'enabled') : 'optional';
@@ -589,7 +594,7 @@ if ($issuperadmin) {
 			if ($showgoogle2fa) {
 				$googleactionformid = 'krea2factorauth-google-emails-'.((int) $policyuser['rowid']);
 				print '<span class="krea2factorauth-action-slot">';
-				if (!empty($policyuser['google_email'])) {
+				if (!empty($policyuser['google'])) {
 					print '<form id="'.$googleactionformid.'" class="krea2factorauth-inline-action" method="post" action="'.dol_escape_htmltag($pageurlwithliststate).'" data-krea2factorauth-reset-confirm="1" data-confirm-title="'.dol_escape_htmltag($langs->trans("Krea2FactorAuthClearGoogleEmailsConfirmTitle")).'" data-confirm-text="'.dol_escape_htmltag($langs->trans("Krea2FactorAuthClearGoogleEmailsConfirmText")).'" data-confirm-action="'.dol_escape_htmltag($langs->trans("Krea2FactorAuthClearGoogleEmailsConfirmAction")).'" data-confirm-cancel="'.dol_escape_htmltag($langs->trans("Cancel")).'">';
 					print '<input type="hidden" name="token" value="'.newToken().'">';
 					print '<input type="hidden" name="action" value="clear_user_google_emails">';

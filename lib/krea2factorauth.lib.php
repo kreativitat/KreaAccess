@@ -347,9 +347,9 @@ function krea2factorauthRenderUserCardCredentialRows(User $targetuser)
 	$totpvalue = dol_escape_htmltag($totplabel);
 
 	if ($showgoogle2fa) {
-		$googleemails = $manager->getGoogleLoginEmailsForUserId($userid);
+		$googleemails = $manager->getGoogleLoginEmailsForUserId($userid, 0, $allowed);
 		if (count($googleemails)) {
-			$googlevalue = dol_escape_htmltag($langs->trans("Krea2FactorAuthGoogleConfigured").' - '.implode(', ', $googleemails));
+			$googlevalue = dol_escape_htmltag($langs->trans($allowed ? "Krea2FactorAuthGoogleConfigured" : "Krea2FactorAuthGoogleMappingBlocked").' - '.implode(', ', $googleemails));
 		} else {
 			$googlevalue = dol_escape_htmltag($langs->trans("Krea2FactorAuthGoogleNotConfigured"));
 		}

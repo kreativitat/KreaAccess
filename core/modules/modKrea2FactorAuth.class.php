@@ -55,7 +55,7 @@ class modKrea2FactorAuth extends DolibarrModules
 		$this->editor_name = 'Kreativität Works';
 		$this->editor_url = 'https://kreativitat.com';
 		$this->editor_squarred_logo = '';
-		$this->version = '1.29.20';
+		$this->version = '1.29.21';
 		$this->const_name = 'MAIN_MODULE_' . strtoupper($this->name);
 		$this->picto = 'fa-key';
 

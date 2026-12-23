@@ -9,6 +9,10 @@
  * No application bootstrap, real database, credentials or network are used.
  */
 
+if (PHP_SAPI !== 'cli') {
+	http_response_code(404);
+	exit;
+}
 error_reporting(E_ALL);
 
 $fixtureRoot = sys_get_temp_dir().'/krea2factorauth-test-'.bin2hex(random_bytes(8));
@@ -83,9 +87,9 @@ class AuthenticationTestDatabase
 	public function escape($value) { return addslashes($value); }
 	public function sanitize($value) { return $value; }
 	public function DDLInfoTable($table) { return array(array('krea2factorauth_email')); }
-	public function begin() {}
-	public function commit() {}
-	public function rollback() {}
+	public function begin() { return 1; }
+	public function commit() { return 1; }
+	public function rollback() { return 1; }
 	public function free($result) {}
 	public function affected_rows($result) { return $result->affected; }
 	public function fetch_object($result) { return count($result->rows) ? (object) array_shift($result->rows) : false; }
@@ -97,7 +101,7 @@ class AuthenticationTestDatabase
 			return new AuthenticationTestResult($value === null ? array() : array(array('value' => $value)));
 		}
 		if (strpos($sql, 'SELECT uef.krea2factorauth_email as google_login_emails') === 0) {
-			return new AuthenticationTestResult(array(array('google_login_emails' => $this->googleEmail)));
+			return new AuthenticationTestResult(array(array('google_login_emails' => $this->googleEmail, 'email' => 'test-user@example.invalid')));
 		}
 		if (preg_match("/^UPDATE test_user_param SET value = '([^']+)' .*param = '([^']+)'/", $sql, $matches)) {
 			$current = isset($this->params[$matches[2]]) ? $this->params[$matches[2]] : null;
@@ -285,6 +289,40 @@ checkAuthenticationCase('Google callback cannot authenticate when module Google 
 	setGoogleReturnFixture();
 	$GLOBALS['settings']['KREA2FACTORAUTH_GOOGLE_LOGIN_ENABLED'] = '0';
 }, '');
+checkAuthenticationCase('blocked domain rejects the Google callback', $denied, function () {
+	setGoogleReturnFixture();
+	$GLOBALS['settings']['KREA2FACTORAUTH_GOOGLE_LOGIN_ALLOWED_DOMAINS'] = 'other.invalid';
+}, '');
+checkAuthenticationCase('blocked mapping cannot downgrade to password only', $denied, function () {
+	unset($GLOBALS['db']->params[Krea2FactorAuthManager::PARAM_SECRET]);
+	$GLOBALS['db']->googleEmail = 'test-user@example.invalid';
+	$GLOBALS['settings']['KREA2FACTORAUTH_GOOGLE_LOGIN_ALLOWED_DOMAINS'] = 'other.invalid';
+});
+
+resetAuthenticationFixture();
+$manager = new Krea2FactorAuthManager($db);
+$nonce = $manager->issueGoogleNonce('first', 2);
+$expected = $manager->takeGoogleNonce('first', 2);
+if (!$manager->matchesGoogleNonce($expected, array('nonce' => $nonce))
+	|| $manager->takeGoogleNonce('first', 2) !== '') {
+	throw new RuntimeException('Google nonce was not single use.');
+}
+foreach (array(array(), array('nonce' => ''), array('nonce' => 'wrong'), array('nonce' => array())) as $claims) {
+	if ($manager->matchesGoogleNonce($expected, $claims)) {
+		throw new RuntimeException('Missing or mismatched Google nonce was accepted.');
+	}
+}
+foreach (array(array('wrong', 2), array('second', 3), array('expired', 2)) as $case) {
+	$manager->issueGoogleNonce('second', 2);
+	if ($case[0] === 'expired') {
+		$_SESSION[Krea2FactorAuthManager::GOOGLE_NONCE_SESSION]['created'] -= Krea2FactorAuthManager::GOOGLE_LOGIN_PENDING_TTL + 1;
+		$case[0] = 'second';
+	}
+	if ($manager->takeGoogleNonce($case[0], $case[1]) !== '' || $manager->takeGoogleNonce('second', 2) !== '') {
+		throw new RuntimeException('Invalid Google nonce context was accepted or not consumed.');
+	}
+}
+echo "PASS Google nonce matching, expiry, state, entity and single use\n";
 
 if ($failures > 0) {
 	fwrite(STDERR, $failures." authentication regressions failed.\n");

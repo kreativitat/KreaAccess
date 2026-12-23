@@ -226,7 +226,7 @@ if (!GETPOST('code')) {
 
 	$apiService->setApprouvalPrompt(getDolGlobalString('OAUTH_GOOGLE_FORCE_PROMPT_ON_LOGIN', 'auto'));
 	$url = $apiService->getAuthorizationUri(array('state' => $state));
-	$url .= '&nonce='.bin2hex(random_bytes(64 / 8));
+	$url .= '&nonce='.$manager->issueGoogleNonce($state, $loginentity);
 
 	$username = trim(GETPOST('username', 'alphanohtml'));
 	if ($username !== '') {
@@ -245,7 +245,8 @@ if (!GETPOST('code')) {
 	exit;
 }
 
-if (!isset($_SESSION['oauthstateanticsrf']) || $state != $_SESSION['oauthstateanticsrf']) {
+$expectednonce = $manager->takeGoogleNonce($state, $loginentity);
+if ($expectednonce === '' || !isset($_SESSION['oauthstateanticsrf']) || $state !== $_SESSION['oauthstateanticsrf']) {
 	unset($_SESSION['oauthstateanticsrf']);
 	$_SESSION["dol_loginmesg"] = $langs->transnoentitiesnoconv("Krea2FactorAuthGoogleOAuthStateValidationFailed");
 	krea2factorauthRedirectAfterGoogleOAuth('', $loginentity);
@@ -258,13 +259,15 @@ $useremail = '';
 $entitytosearchuser = $loginentity;
 
 try {
-	$db->begin();
+	if (!$db->begin()) {
+		throw new RuntimeException('Google login transaction unavailable.');
+	}
 
 	$token = null;
 	try {
 		$token = $apiService->requestAccessToken(GETPOST('code'), $state);
 	} catch (Exception $e) {
-		dol_syslog("krea2factorauth/public/google_oauthcallback.php failed to get token: ".$e->getMessage(), LOG_ERR);
+		dol_syslog('Krea2FactorAuth Google token request failed', LOG_ERR);
 		$_SESSION["dol_loginmesg"] = $langs->transnoentitiesnoconv("Krea2FactorAuthGoogleOAuthTokenRequestFailed");
 		$errorincheck++;
 	}
@@ -276,6 +279,9 @@ try {
 	$userinfo = empty($extraparams['id_token']) ? array() : krea2factorauthDecodeGoogleIdTokenPayload($extraparams['id_token']);
 	if (empty($userinfo)) {
 		$_SESSION["dol_loginmesg"] = $langs->transnoentitiesnoconv("Krea2FactorAuthGoogleOAuthIdentityTokenUnreadable");
+		$errorincheck++;
+	} elseif (!$manager->matchesGoogleNonce($expectednonce, $userinfo)) {
+		$_SESSION["dol_loginmesg"] = $langs->transnoentitiesnoconv("Krea2FactorAuthGoogleOAuthStateValidationFailed");
 		$errorincheck++;
 	}
 
@@ -318,28 +324,29 @@ try {
 			if ($manager->recordGoogleLoginReturnEmail($tmpuser, $useremail, $entitytosearchuser) < 0) {
 				$_SESSION["dol_loginmesg"] = $langs->transnoentitiesnoconv("Krea2FactorAuthGoogleOAuthReturnStateFailed");
 				$errorincheck++;
-			} else {
-				$_SESSION['googleoauth_receivedlogin'] = dol_hash($conf->file->instance_unique_id.$username, '0');
-				dol_syslog('krea2factorauth/public/google_oauthcallback.php mapped Google email to user id '.((int) $tmpuser->id), LOG_INFO);
 			}
 		} else {
 			$_SESSION["dol_loginmesg"] = $langs->transnoentitiesnoconv($manager->isGoogleLoginEmailExtrafieldEnabled() ? "Krea2FactorAuthGoogleLoginEmailDenied" : "ErrorCantLoadUserFromDolibarrDatabase", $useremail);
 			$errorincheck++;
-			dol_syslog('krea2factorauth/public/google_oauthcallback.php could not map Google email '.$useremail.': '.$manager->error, LOG_WARNING);
+			dol_syslog('Krea2FactorAuth could not map Google login to an active user', LOG_WARNING);
 		}
 	}
 
 	if (!$errorincheck) {
-		$db->commit();
+		if (!$db->commit()) {
+			throw new RuntimeException('Google login commit failed.');
+		}
+		$_SESSION['googleoauth_receivedlogin'] = dol_hash($conf->file->instance_unique_id.$username, '0');
 	} else {
 		$db->rollback();
 		$manager->clearGoogleLoginPendingChallenge();
 		$username = '';
 	}
-} catch (Exception $e) {
+} catch (Throwable $e) {
 	$db->rollback();
 	$manager->clearGoogleLoginPendingChallenge();
-	$_SESSION["dol_loginmesg"] = $langs->transnoentitiesnoconv("Krea2FactorAuthGoogleOAuthGenericFailure", $e->getMessage());
+	dol_syslog('Krea2FactorAuth Google login failed at line '.$e->getLine(), LOG_ERR);
+	$_SESSION["dol_loginmesg"] = $langs->transnoentitiesnoconv("Krea2FactorAuthGoogleLoginUnavailable");
 	$username = '';
 }
 

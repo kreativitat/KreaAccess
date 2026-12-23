@@ -1,5 +1,17 @@
 # CHANGELOG MODULE KREA2FACTORAUTH FOR [DOLIBARR ERP CRM](https://www.dolibarr.org)
 
+## [1.29.21] - 2026-12-23
+
+### Security
+- Bind Google sign-in to a single-use OpenID Connect nonce, session, state and login entity. Restart any Google sign-in already in progress during the upgrade.
+- Check permitted login addresses before saving Google mappings or domain restrictions. Flag blocked mappings in Access Management and prevent password-only fallback.
+- Keep retired per-company authentication records from restoring a reset authenticator or a cleared login lock after migration.
+- Package only reviewed runtime files and verify locked dependencies and the completed installer before publication.
+
+### Fixed
+- Roll back setup changes and preserve the previous login logo when an upload or database operation fails.
+- Read the password lifetime once per Access Management list and correct the administrator recovery instructions.
+
 ## [1.29.20] - 2026-11-21
 
 ### Security

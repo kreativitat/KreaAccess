@@ -128,10 +128,11 @@ function check_user_password_krea2factorauth($usertotest, $passwordtotest, $enti
 		return '--bad-login-validity--';
 	}
 
-	if (!$isgooglereturn && $manager->isGoogleTwoFactorMandatoryForUser((int) $authenticateduser->id, $entitytotest)) {
+	$denialreason = $isgooglereturn ? '' : $manager->getGooglePasswordDenialReason((int) $authenticateduser->id, $entitytotest);
+	if ($denialreason !== '') {
 		$langs->loadLangs(array('main', 'krea2factorauth@krea2factorauth'));
-		$_SESSION["dol_loginmesg"] = $langs->transnoentitiesnoconv("Krea2FactorAuthGoogleLoginRequired");
-		dol_syslog("functions_krea2factorauth::check_user_password_krea2factorauth refused password login because Google 2FA is mandatory for user id ".((int) $authenticateduser->id), LOG_WARNING);
+		$_SESSION["dol_loginmesg"] = $langs->transnoentitiesnoconv($denialreason);
+		dol_syslog("functions_krea2factorauth::check_user_password_krea2factorauth refused password login under Google policy for user id ".((int) $authenticateduser->id), LOG_WARNING);
 		sleep(1);
 
 		return '--bad-login-validity--';

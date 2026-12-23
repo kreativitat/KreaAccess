@@ -47,7 +47,14 @@ jobs:
         run: |
           docker run --rm --network none --tmpfs /tmp \
             --mount "type=bind,source=$GITHUB_WORKSPACE,target=/app,readonly" \
-            --workdir /app "$PHP_IMAGE" php tests/authentication_provider_test.php
+            --workdir /app "$PHP_IMAGE" sh -ec 'php tests/authentication_provider_test.php && php tests/policy_storage_test.php'
+      - name: Verify the installer and extracted dependencies
+        env:
+          COMPOSER_IMAGE: composer:2@sha256:50ea4d33fdcde1adb0f045547295faa1548b33872e5f789dae5b02ce2fb5de93
+        run: |
+          docker run --rm --network none --tmpfs /tmp --entrypoint php \
+            --mount "type=bind,source=$GITHUB_WORKSPACE,target=/app,readonly" \
+            --workdir /app "$COMPOSER_IMAGE" tests/package_test.php
 
   secrets:
     name: Full-history secret scan

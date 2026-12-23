@@ -78,7 +78,10 @@ $error = 0;
 
 $form = new Form($db);
 $manager = new Krea2FactorAuthManager($db);
-$manager->ensureGlobalStorageMigrated();
+if ($manager->ensureGlobalStorageMigrated() < 0) {
+	dol_syslog('Krea2FactorAuth policy migration failed', LOG_ERR);
+	accessforbidden('Krea2FactorAuthPolicyMigrationFailed');
+}
 $currententityid = !empty($conf->entity) ? (int) $conf->entity : 1;
 $primaryconfigentityid = Krea2FactorAuthManager::GOOGLE_OAUTH_CREDENTIAL_ENTITY;
 $canmanagegooglesetup = ($currententityid === $primaryconfigentityid);
@@ -88,6 +91,7 @@ $canmanagegooglesetup = ($currententityid === $primaryconfigentityid);
  */
 
 if ($action == 'save_google_login') {
+	krea2factorauthRequirePostToken($action);
 	if (!$manager->isGoogleLoginCoreAvailable()) {
 		accessforbidden("Krea2FactorAuthGoogleLoginCoreUnavailable");
 	}
@@ -121,6 +125,11 @@ if ($action == 'save_google_login') {
 		}
 	}
 
+	if (!$error && $enabled === '1' && !$manager->canApplyGoogleLoginPolicy($alloweddomains, $useextrafieldemail === '1')) {
+		$error++;
+		setEventMessages($langs->trans("Krea2FactorAuthGooglePolicyConflict"), null, 'errors');
+	}
+
 	$settings = array(
 		Krea2FactorAuthManager::GOOGLE_LOGIN_ENABLED_CONST => array('value' => $enabled, 'type' => 'yesno'),
 		Krea2FactorAuthManager::GOOGLE_LOGIN_ALLOWED_DOMAINS_CONST => array('value' => $alloweddomains, 'type' => 'chaine'),
@@ -130,11 +139,11 @@ if ($action == 'save_google_login') {
 	}
 
 	if (!$error) {
-		$db->begin();
-		$result = 1;
+		$before = clone $conf->global;
+		$result = $db->begin() ? 1 : -1;
 
 		foreach ($settings as $constname => $setting) {
-			if (dolibarr_set_const($db, $constname, $setting['value'], $setting['type'], 0, '', Krea2FactorAuthManager::GLOBAL_CONFIG_ENTITY) <= 0) {
+			if ($result < 0 || dolibarr_set_const($db, $constname, $setting['value'], $setting['type'], 0, '', Krea2FactorAuthManager::GLOBAL_CONFIG_ENTITY) <= 0) {
 				$result = -1;
 				break;
 			}
@@ -181,8 +190,7 @@ if ($action == 'save_google_login') {
 			$result = -1;
 		}
 
-		if ($result > 0) {
-			$db->commit();
+		if ($result > 0 && $db->commit()) {
 			foreach ($settings as $constname => $setting) {
 				$conf->global->$constname = $setting['value'];
 			}
@@ -195,8 +203,10 @@ if ($action == 'save_google_login') {
 			}
 		} else {
 			$db->rollback();
+			$conf->global = $before;
 			$error++;
-			setEventMessages($db->lasterror() ?: $langs->trans("Error"), null, 'errors');
+			dol_syslog('Krea2FactorAuth failed to save Google settings', LOG_ERR);
+			setEventMessages($langs->trans("Error"), null, 'errors');
 		}
 	}
 }
