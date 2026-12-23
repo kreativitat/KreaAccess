@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="384" height="384" viewBox="0 0 32 32">
+  <title>KreaAccess</title>
+  <path fill="#ff682b" shape-rendering="crispEdges" d="M15 1h2v1h3v1h3v1h3v1h3v12h-1v3h-1v2h-2v2h-2v2h-2v2h-2v1h-2v2h-2v-2h-2v-1h-2v-2H9v-2H7v-2H5v-2H4v-3H3V5h3V4h3V3h3V2h3z"/>
+  <path fill="#121212" d="M8 7h5v7h4.5l7.5 9h-6l-6-7v7H8z"/>
+  <path fill="#f6f3ea" d="m13 14 7-7h6l-7 7z"/>
+</svg>

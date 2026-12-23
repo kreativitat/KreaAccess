@@ -84,6 +84,8 @@ try {
 	}
 	foreach (['core/login/functions_krea2factorauth.php', 'core/tpl/login.tpl.php', 'user/enrollment.php',
 		'img/kreaaccess.png', 'img/object_kreaaccess.png', 'img/shield.png', 'img/kreaaccess-logo.png', 'img/kreaaccess-banner.webp',
+		'img/kreaaccess-hand.webp', 'img/logo.png', 'fonts/geist-latin-wght-normal.woff2', 'fonts/geist-OFL.txt',
+		'fonts/newsreader-latin-standard-normal.woff2', 'fonts/newsreader-OFL.txt',
 		'vendor/autoload.php', 'vendor/robthree/twofactorauth/LICENSE', 'langs/pt_PT/krea2factorauth.lang'] as $required) {
 		checkPackage($zip->getFromName('krea2factorauth/'.$required) === file_get_contents($source.'/'.$required), 'Missing or changed '.$required);
 	}

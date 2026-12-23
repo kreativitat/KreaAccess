@@ -76,7 +76,7 @@ $backtopage = GETPOST('backtopage', 'alpha');
 $help_url = '';
 $page_name = "Krea2FactorAuthAbout";
 
-llxHeader('', $langs->trans($page_name), $help_url, '', 0, 0, '', '', '', 'mod-krea2factorauth page-admin_about');
+llxHeader('', $langs->trans($page_name), $help_url, '', 0, 0, '', array(krea2factorauthStylesheetUrl()), '', 'mod-krea2factorauth page-admin_about');
 
 $linkback = '<a href="'.($backtopage ? $backtopage : DOL_URL_ROOT.'/admin/modules.php?restore_lastsearch_values=1').'">'.$langs->trans("BackToModuleList").'</a>';
 print load_fiche_titre($langs->trans($page_name), $linkback, 'kreaaccess.png@krea2factorauth');
@@ -87,9 +87,9 @@ print dol_get_fiche_head($head, 'about', $langs->trans($page_name), 0, 'kreaacce
 dol_include_once('/krea2factorauth/core/modules/modKrea2FactorAuth.class.php');
 $tmpmodule = new modKrea2FactorAuth($db);
 // getDescLong() prefers the packaged English README over the localized module description.
-print '<div class="moduledesclong">'.$langs->trans($tmpmodule->descriptionlong).'</div>';
+print '<div class="moduledesclong krea2factorauth-about">'.$langs->trans($tmpmodule->descriptionlong).'</div>';
 
-$logoUrl = dol_buildpath('/custom/krea2factorauth/img/logo.png', 1);
+$logoUrl = dol_buildpath('/krea2factorauth/img/logo.png', 1).'?v='.filemtime(dirname(__DIR__).'/img/logo.png');
 $moduleName = $tmpmodule->getName();
 $moduleVersion = $tmpmodule->getVersion();
 $editorName = $tmpmodule->editor_name;
@@ -98,11 +98,11 @@ $supportEmail = 'mail@kreativitat.com';
 
 print '<div class="fichecenter" style="margin-top: 18px; display:flex; gap:24px; align-items:flex-start; flex-wrap:wrap;">';
 
-print '<div style="flex:1 1 260px; max-width:320px; text-align:center;">';
-print '<img src="'.dol_escape_htmltag($logoUrl).'" alt="'.dol_escape_htmltag($editorName).'" style="max-width: 260px; height: auto;">';
+print '<div class="krea2factorauth-publisher">';
+print '<img src="'.dol_escape_htmltag($logoUrl).'" alt="'.dol_escape_htmltag($editorName).'" width="290" height="44">';
 print '</div>';
 
-print '<div style="flex:2 1 340px; min-width:320px;">';
+print '<div style="flex:2 1 340px; min-width:0; overflow-wrap:anywhere;">';
 print '<table class="border centpercent tableforfield">';
 print '<tr><td class="titlefield">'.$langs->trans("Krea2FactorAuthAboutModuleInfo").'</td><td>'.dol_escape_htmltag($moduleName).'</td></tr>';
 print '<tr><td class="titlefield">'.$langs->trans("Krea2FactorAuthAboutVersion").'</td><td>'.dol_escape_htmltag($moduleVersion).'</td></tr>';

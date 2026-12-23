@@ -1,4 +1,4 @@
-![KreaAccess](img/kreaaccess-banner.webp)
+![KreaAccess for Dolibarr by Kreativität Works](img/kreaaccess-banner.webp)
 
 # KreaAccess for Dolibarr
 
@@ -26,7 +26,9 @@ Successful Google OAuth login skips the module's local TOTP challenge. Any requi
 
 The project now lives at [kreativitat/KreaAccess](https://github.com/kreativitat/KreaAccess). Install the new package in the existing `htdocs/custom/krea2factorauth` directory. Keep `krea2factorauth` first in the authentication order and retain the existing Google OAuth callback URL.
 
-The rename preserves module ID `156566`, activation settings, password policies and authenticator enrollments. It requires no database migration or re-enrollment. Each company's uploaded logo still takes precedence over the KreaAccess shield.
+The rename preserves module ID `156566`, activation settings, password policies and authenticator enrollments. It requires no database migration or re-enrollment.
+
+The default login uses the KreaAccess shield on a light panel against a dark background. Each company's uploaded logo and configured background color still take precedence. The illustration appears only on wide screens using the default logo and background. The installer includes the artwork and fonts for offline use.
 
 ## Installation
 
@@ -90,5 +92,7 @@ Read [SECURITY.md](SECURITY.md) for secure configuration and vulnerability repor
 ## License
 
 GPL-3.0-or-later. See [COPYING](COPYING) and [LICENSE](LICENSE).
+
+[Geist](fonts/geist-OFL.txt) and [Newsreader](fonts/newsreader-OFL.txt) are bundled under the SIL Open Font License 1.1.
 
 Maintained by [Kreativität Works](https://kreativitat.com).

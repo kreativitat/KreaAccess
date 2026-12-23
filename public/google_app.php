@@ -71,11 +71,8 @@ $title = $langs->trans("Krea2FactorAuthPublicGoogleAppTitle");
 $privacyurl = dol_buildpath('/krea2factorauth/public/privacy.php', 2);
 $termsurl = dol_buildpath('/krea2factorauth/public/terms.php', 2);
 
-llxHeader('', $title);
-
-print '<img src="'.dol_escape_htmltag(dol_buildpath('/krea2factorauth/img/kreaaccess-logo.png', 1)).'" alt="'.dol_escape_htmltag($langs->transnoentitiesnoconv('ModuleKrea2FactorAuthName')).'" width="210" height="70" style="max-width:100%;height:auto;">';
-print load_fiche_titre($title, '', '');
-print '<div class="fichecenter">';
+require_once dirname(__DIR__).'/lib/krea2factorauth.lib.php';
+krea2factorauthPublicHeader($title);
 print '<p>'.$langs->trans("Krea2FactorAuthPublicGoogleAppIntro").'</p>';
 print '<table class="noborder centpercent" style="overflow-wrap:anywhere;">';
 print '<tr class="liste_titre"><td colspan="2">'.$langs->trans("Krea2FactorAuthPublicGoogleAppSummary").'</td></tr>';

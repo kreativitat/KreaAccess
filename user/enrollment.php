@@ -102,8 +102,7 @@ krea2factorauthHandleUserCardAction($targetuser, $action, $enrollmenturl);
 
 $title = "Krea2FactorAuthEnrollmentPageTitle";
 $morejs = array(dol_buildpath('/krea2factorauth/js/krea2factorauth.js', 1));
-$cssversion = (string) @filemtime(dirname(__DIR__).'/css/krea2factorauth.css');
-$morecss = array(dol_buildpath('/krea2factorauth/css/krea2factorauth.css', 1).($cssversion !== '' ? '?v='.$cssversion : ''));
+$morecss = array(krea2factorauthStylesheetUrl());
 
 llxHeader('', $langs->trans($title), '', '', 0, 0, $morejs, $morecss, '', 'mod-krea2factorauth page-user-2fa page-krea2factorauth-enrollment');
 
@@ -122,7 +121,7 @@ print krea2factorauthRenderUserCardPanel($targetuser, array(
 
 if ($manager->isEnabledForUser((int) $user->id)) {
 	print '<div class="tabsAction">';
-	print '<a class="button" href="'.dol_escape_htmltag(DOL_URL_ROOT.'/index.php').'">'.$langs->trans("Krea2FactorAuthContinue").'</a>';
+	print '<a class="button krea2factorauth-settings-button" href="'.dol_escape_htmltag(DOL_URL_ROOT.'/index.php').'">'.$langs->trans("Krea2FactorAuthContinue").'</a>';
 	print '</div>';
 }
 

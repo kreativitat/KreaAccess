@@ -71,10 +71,8 @@ $title = $langs->trans("Krea2FactorAuthPublicTermsTitle");
 $appinfourl = dol_buildpath('/krea2factorauth/public/google_app.php', 2);
 $privacyurl = dol_buildpath('/krea2factorauth/public/privacy.php', 2);
 
-llxHeader('', $title);
-
-print load_fiche_titre($title, '', 'kreaaccess.png@krea2factorauth');
-print '<div class="fichecenter">';
+require_once dirname(__DIR__).'/lib/krea2factorauth.lib.php';
+krea2factorauthPublicHeader($title);
 print '<p class="opacitymedium">'.$langs->trans("Krea2FactorAuthPublicLastUpdated", '2026-07-09').'</p>';
 print '<p>'.$langs->trans("Krea2FactorAuthPublicTermsIntro").'</p>';
 print '<h2>'.$langs->trans("Krea2FactorAuthPublicTermsAccessTitle").'</h2>';

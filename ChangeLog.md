@@ -1,5 +1,15 @@
 # KreaAccess for [Dolibarr ERP CRM](https://www.dolibarr.org) changelog
 
+## [1.29.24] - 2026-12-23
+
+### Changed
+- Applied the Kreativität Works palette, typography and pixel shield to the default login, enrollment, access settings and public Google information pages. Preserved company login logos and configured colors.
+- Updated the About signature, module icons and documentation artwork. Bundled the local fonts and their licenses in the installer.
+
+### Fixed
+- Let login errors wrap on narrow screens and increased the contrast of the password recovery link.
+- Kept wide Access Management tables scrollable within the page.
+
 ## [1.29.23] - 2026-12-23
 
 ### Fixed

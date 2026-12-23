@@ -266,6 +266,25 @@ function krea2factorauthAdminHelpLabel($form, $langs, $labelKey, $helpKey = '', 
 	);
 }
 
+/** Return the local module stylesheet with a version for browser caches. */
+function krea2factorauthStylesheetUrl()
+{
+	$path = dirname(__DIR__).'/css/krea2factorauth.css';
+	return dol_buildpath('/krea2factorauth/css/krea2factorauth.css', 1).(is_readable($path) ? '?v='.filemtime($path) : '');
+}
+
+/** Render the common header of the public OAuth information pages. */
+function krea2factorauthPublicHeader($title)
+{
+	global $langs;
+
+	llxHeader('', $title, '', '', 0, 0, array(), array(krea2factorauthStylesheetUrl()));
+	$logo = dol_buildpath('/krea2factorauth/img/kreaaccess-logo.png', 1).'?v='.filemtime(dirname(__DIR__).'/img/kreaaccess-logo.png');
+	print '<div class="fichecenter krea2factorauth-public">';
+	print '<img src="'.dol_escape_htmltag($logo).'" alt="'.dol_escape_htmltag($langs->transnoentitiesnoconv('ModuleKrea2FactorAuthName')).'" width="235" height="48">';
+	print '<h1>'.dol_escape_htmltag($title).'</h1>';
+}
+
 /**
  * Return the packaged default logo URL.
  *

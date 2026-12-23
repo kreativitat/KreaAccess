@@ -399,12 +399,16 @@
 	}
 
 	function applyLoginBackgroundColorForEntity(entity) {
-		var color = getLoginBackgroundColorForEntity(entity);
+		var colors = window.Krea2FactorAuthEntityBackgroundColors || {};
+		var key = String(entity || window.Krea2FactorAuthLoginEntity || '');
+		var customColor = normalizeHexColor(colors[key] || '');
+		var color = customColor || normalizeHexColor(window.Krea2FactorAuthLoginBackgroundDefaultColor || window.Krea2FactorAuthLoginBackgroundColor || '');
 		if (!color) {
 			return;
 		}
 
 		document.documentElement.style.setProperty('--krea2fa-login-background', color);
+		document.documentElement.classList.toggle('krea2factorauth-default-background', !customColor);
 		if (document.body) {
 			document.body.classList.add('krea2factorauth-stable-login-background');
 			document.body.style.backgroundColor = color;
@@ -429,17 +433,6 @@
 		}
 
 		return false;
-	}
-
-	function getLoginBackgroundColorForEntity(entity) {
-		var colors = window.Krea2FactorAuthEntityBackgroundColors || {};
-		var key = String(entity || window.Krea2FactorAuthLoginEntity || '');
-		var color = normalizeHexColor(colors[key] || '');
-		if (color) {
-			return color;
-		}
-
-		return normalizeHexColor(window.Krea2FactorAuthLoginBackgroundDefaultColor || window.Krea2FactorAuthLoginBackgroundColor || '');
 	}
 
 	function normalizeLoginEntity(entity) {

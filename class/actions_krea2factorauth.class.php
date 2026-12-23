@@ -891,11 +891,7 @@ class ActionsKrea2FactorAuth
 			$loginentity = $this->getLoginPageEntity($loginentities);
 			$loginbackgroundcolor = $manager->getLoginBackgroundColorForEntity($loginentity);
 
-			$cssurl = dol_buildpath('/krea2factorauth/css/krea2factorauth.css', 1);
-			$csspath = dirname(__DIR__) . '/css/krea2factorauth.css';
-			if (is_readable($csspath)) {
-				$cssurl .= '?v=' . (string) filemtime($csspath);
-			}
+			$cssurl = krea2factorauthStylesheetUrl();
 
 			$this->resprints = '<script>document.documentElement.classList.add("krea2factorauth-login-page");document.documentElement.style.setProperty("--krea2fa-login-background","' . dol_escape_js($loginbackgroundcolor) . '");</script>' . "\n";
 			$this->resprints .= '<style>html.krea2factorauth-login-page body.bodylogin{background-color:' . dol_escape_htmltag($loginbackgroundcolor) . '!important;background-image:none!important;opacity:1!important;}html.krea2factorauth-login-page body.bodylogin form#login #login_left{display:none!important;}</style>' . "\n";
@@ -908,11 +904,7 @@ class ActionsKrea2FactorAuth
 			return 0;
 		}
 
-		$cssurl = dol_buildpath('/krea2factorauth/css/krea2factorauth.css', 1);
-		$csspath = dirname(__DIR__) . '/css/krea2factorauth.css';
-		if (is_readable($csspath)) {
-			$cssurl .= '?v=' . (string) filemtime($csspath);
-		}
+		$cssurl = krea2factorauthStylesheetUrl();
 		$jsurl = dol_buildpath('/krea2factorauth/js/krea2factorauth.js', 1);
 		$jspath = dirname(__DIR__) . '/js/krea2factorauth.js';
 		if (is_readable($jspath)) {
@@ -1030,11 +1022,7 @@ class ActionsKrea2FactorAuth
 			return 0;
 		}
 
-		$cssurl = dol_buildpath('/krea2factorauth/css/krea2factorauth.css', 1);
-		$csspath = dirname(__DIR__) . '/css/krea2factorauth.css';
-		if (is_readable($csspath)) {
-			$cssurl .= '?v=' . (string) filemtime($csspath);
-		}
+		$cssurl = krea2factorauthStylesheetUrl();
 		$loginentity = $this->getLoginPageEntity($loginlogoentities);
 		$loginbackgroundcolor = $manager->getLoginBackgroundColorForEntity($loginentity);
 		$loginbackgrounddefaultcolor = $manager->getLoginBackgroundDefaultColor();
@@ -1072,7 +1060,8 @@ class ActionsKrea2FactorAuth
 			$html .= '<input type="hidden" name="'.Krea2FactorAuthManager::LOGIN_RETURN_FORM_FIELD.'" value="'.dol_escape_htmltag($postloginreturnurl).'">' . "\n";
 		}
 		$html .= '<div class="trinputlogin krea2factorauth-login-challenge-image-row' . $challengeimagemissingclass . '">' . "\n";
-		$html .= '<div class="krea2factorauth-login-challenge-image"><img src="' . dol_escape_htmltag($challengeimageurl) . '" width="118" height="118" alt="" aria-hidden="true" data-krea2factorauth-login-logo="1" data-krea2factorauth-login-logo-entity="' . ((int) $loginentity) . '"></div>' . "\n";
+		$html .= '<div class="krea2factorauth-login-challenge-image"><img src="' . dol_escape_htmltag($challengeimageurl) . '" width="118" height="118" alt="" aria-hidden="true" data-krea2factorauth-login-logo="1" data-krea2factorauth-login-logo-entity="' . ((int) $loginentity) . '">';
+		$html .= '<span class="krea2factorauth-login-name">'.dol_escape_htmltag($langs->transnoentitiesnoconv('ModuleKrea2FactorAuthName')).'</span></div>' . "\n";
 		$html .= '</div>' . "\n";
 		$html .= '<div class="trinputlogin krea2factorauth-trinputlogin" data-krea2factorauth-login-challenge>' . "\n";
 		$html .= '<div class="tagtd nowraponall center valignmiddle tdinputlogin krea2factorauth-login-challenge">' . "\n";

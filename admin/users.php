@@ -341,8 +341,7 @@ if (in_array($action, $manageduseractions, true)) {
 $help_url = '';
 $title = "Krea2FactorAuthManagedUsers";
 $morejs = array(dol_buildpath('/krea2factorauth/js/krea2factorauth.js', 1));
-$cssversion = (string) @filemtime(dirname(__DIR__).'/css/krea2factorauth.css');
-$morecss = array(dol_buildpath('/krea2factorauth/css/krea2factorauth.css', 1).($cssversion !== '' ? '?v='.$cssversion : ''));
+$morecss = array(krea2factorauthStylesheetUrl());
 
 llxHeader('', $langs->trans($title), $help_url, '', 0, 0, $morejs, $morecss, '', 'mod-krea2factorauth page-admin');
 
@@ -459,7 +458,7 @@ if ($issuperadmin) {
 	print '<input type="hidden" name="limit" value="'.((int) $limit).'">';
 	print '<input type="hidden" name="page_y" value="">';
 	print '</form>';
-	print '<div class="div-table-responsive">';
+	print '<div class="div-table-responsive krea2factorauth-managed-users-scroll" tabindex="0" role="region" aria-label="'.dol_escape_htmltag($langs->transnoentitiesnoconv("Krea2FactorAuthManagedUsers")).'">';
 	print '<table class="tagtable nobottomiftotal liste krea2factorauth-managed-users-table">'."\n";
 	print '<tr class="liste_titre_filter">';
 	print '<td class="liste_titre center maxwidthsearch">';

@@ -257,7 +257,7 @@ $isfirstauthmode = (count($authparts) > 0 && $authparts[0] === 'krea2factorauth'
 $hasauthmode = in_array('krea2factorauth', $authparts);
 
 $morejs = array(dol_buildpath('/krea2factorauth/js/krea2factorauth.js', 1));
-$morecss = array(dol_buildpath('/krea2factorauth/css/krea2factorauth.css', 1));
+$morecss = array(krea2factorauthStylesheetUrl());
 
 llxHeader('', $langs->trans($title), $help_url, '', 0, 0, $morejs, $morecss, '', 'mod-krea2factorauth page-admin');
 

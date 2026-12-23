@@ -56,7 +56,7 @@ class modKrea2FactorAuth extends DolibarrModules
 		$this->editor_name = 'Kreativität Works';
 		$this->editor_url = 'https://kreativitat.com';
 		$this->editor_squarred_logo = '';
-		$this->version = '1.29.23';
+		$this->version = '1.29.24';
 		$this->const_name = 'MAIN_MODULE_' . strtoupper($this->name);
 		$this->picto = 'kreaaccess.png@krea2factorauth';
 
@@ -102,7 +102,7 @@ class modKrea2FactorAuth extends DolibarrModules
 			array('KREA2FACTORAUTH_SHOW_OPTIONAL_MODAL', 'yesno', '1', 'Legacy optional 2FA enrollment modal toggle', 0, 'allentities', 0),
 			array('KREA2FACTORAUTH_ALLOW_SELF_RESET', 'yesno', '1', 'Allow users to reset their pending 2FA enrollment secret', 0, 'allentities', 0),
 			array('KREA2FACTORAUTH_ACTIVATION_SCOPE', 'chaine', 'independent', 'Activation scope source of truth: global or independent', 0, 'allentities', 0),
-			array('KREA2FACTORAUTH_LOGIN_BACKGROUND_COLOR', 'chaine', '#eef3f7', 'Default login page background color', 0, 'allentities', 0),
+			array('KREA2FACTORAUTH_LOGIN_BACKGROUND_COLOR', 'chaine', '#121212', 'Default login page background color', 0, 'allentities', 0),
 			array('KREA2FACTORAUTH_LOGIN_BACKGROUND_COLORS', 'chaine', '{}', 'Entity-specific login page background colors', 0, 'allentities', 0),
 			array('KREA2FACTORAUTH_GOOGLE_LOGIN_ENABLED', 'yesno', '0', 'Enable Dolibarr-native Google OAuth as a primary login method gated by KreaAccess', 0, 'allentities', 0),
 			array('KREA2FACTORAUTH_GOOGLE_LOGIN_ALLOWED_DOMAINS', 'chaine', '', 'Comma-separated Google email domains allowed to login through KreaAccess', 0, 'allentities', 0),

@@ -131,8 +131,7 @@ if (!$passwordexpired && !$error) {
 
 $help_url = '';
 $title = "Krea2FactorAuthPasswordChangePageTitle";
-$cssversion = (string) @filemtime(dirname(__DIR__).'/css/krea2factorauth.css');
-$morecss = array(dol_buildpath('/krea2factorauth/css/krea2factorauth.css', 1).($cssversion !== '' ? '?v='.$cssversion : ''));
+$morecss = array(krea2factorauthStylesheetUrl());
 
 llxHeader('', $langs->trans($title), $help_url, '', 0, 0, array(), $morecss, '', 'mod-krea2factorauth page-password-change');
 
