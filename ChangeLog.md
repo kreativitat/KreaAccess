@@ -1,5 +1,11 @@
 # KreaAccess for [Dolibarr ERP CRM](https://www.dolibarr.org) changelog
 
+## [1.29.23] - 2026-12-23
+
+### Fixed
+- Prevent PHP 8.4 and later from raising implicit nullable parameter deprecations in TOTP and QR generation while retaining PHP 7.1 compatibility.
+- Prepare the locked dependencies during Composer installation and ZIP creation. Check enrollment SVG generation and code verification under strict error reporting.
+
 ## [1.29.22] - 2026-12-23
 
 ### Changed

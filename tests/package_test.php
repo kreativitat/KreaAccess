@@ -64,6 +64,16 @@ try {
 	$build = function () use ($source, $root) {
 		return buildInstaller($source, $root);
 	};
+	// Simulate a clean --no-scripts install even if this checkout is prepared.
+	foreach (kreaNullableParameters() as $relative => $parameters) {
+		$original = file_get_contents($source.'/'.$relative);
+		$hash = array_shift($parameters);
+		foreach ($parameters as $parameter) {
+			$original = str_replace('?'.$parameter.' = null', $parameter.' = null', $original);
+		}
+		checkPackage(hash('sha256', $original) === $hash, 'Unexpected test input for '.$relative);
+		writeFixture($source.'/'.$relative, $original);
+	}
 	$output = $build();
 	checkPackage($output === $root.'/module_krea2factorauth-9.10.11.zip', 'Incorrect installer filename.');
 	$original = hash_file('sha256', $output);
@@ -79,10 +89,40 @@ try {
 	}
 	checkPackage($zip->extractTo($root.'/extracted'), 'Cannot extract installer.');
 	checkPackage($zip->close(), 'Unable to close installer.');
-	require $root.'/extracted/krea2factorauth/vendor/autoload.php';
+	$extracted = $root.'/extracted/krea2factorauth';
+	checkPackage(kreaPrepareVendor($extracted) === 0, 'Installer dependencies were not prepared');
+	checkPackage(kreaPrepareVendor($source) === 5 && kreaPrepareVendor($source) === 0, 'Preparation is not repeatable');
+	foreach (array_keys(kreaNullableParameters()) as $relative) {
+		checkPackage(file_get_contents($source.'/'.$relative) === file_get_contents($extracted.'/'.$relative), 'Install and ZIP differ for '.$relative);
+	}
+	echo "PASS Composer and installer preparation are consistent and repeatable\n";
+	$library = $source.'/vendor/robthree/twofactorauth/lib/TwoFactorAuth.php';
+	$known = file_get_contents($library);
+	writeFixture($library, $known."\n// unexpected change\n");
+	expectPackageFailure('unexpected dependency contents', $build, 'Unexpected dependency contents');
+	writeFixture($library, $known);
+
+	error_reporting(E_ALL);
+	set_error_handler(function ($severity, $message, $file, $line) {
+		throw new ErrorException($message, 0, $severity, $file, $line);
+	}, E_DEPRECATED | E_USER_DEPRECATED | E_WARNING | E_USER_WARNING);
+	require $extracted.'/vendor/autoload.php';
 	foreach (['RobThree\Auth\TwoFactorAuth', 'RobThree\Auth\Providers\Qr\BaconQrCodeProvider', 'BaconQrCode\Writer', 'DASPRiD\Enum\AbstractEnum'] as $class) {
 		checkPackage(class_exists($class), 'Missing packaged class: '.$class);
 	}
+	foreach (['RobThree\Auth\Providers\Time\HttpTimeProvider', 'BaconQrCode\Common\BitMatrix', 'BaconQrCode\Common\ReedSolomonCodec'] as $class) {
+		checkPackage(class_exists($class), 'Missing packaged class: '.$class);
+	}
+	$qr = new RobThree\Auth\Providers\Qr\BaconQrCodeProvider(2, '#ffffff', '#000000', 'svg');
+	$auth = new RobThree\Auth\TwoFactorAuth('Test', 6, 30, 'sha1', $qr);
+	$secret = $auth->createSecret(160);
+	$uri = $auth->getQRCodeImageAsDataUri('fixture', $secret, 220);
+	$prefix = 'data:image/svg+xml;base64,';
+	checkPackage(strpos($uri, $prefix) === 0 && strpos(base64_decode(substr($uri, strlen($prefix)), true), '<svg') !== false, 'Invalid enrollment SVG');
+	$time = 1700000000;
+	checkPackage($auth->verifyCode($secret, $auth->getCode($secret, $time), 0, $time), 'Packaged TOTP failed');
+	restore_error_handler();
+	echo "PASS extracted TOTP and SVG enrollment without warnings or deprecations\n";
 	echo "PASS installer filename, hygiene, source contents and extracted autoloader\n";
 
 	foreach (['vendor/autoload.php', 'vendor/bacon/bacon-qr-code/src/Writer.php'] as $relative) {

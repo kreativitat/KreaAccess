@@ -25,6 +25,8 @@ if (PHP_SAPI !== 'cli') {
 	exit;
 }
 
+require_once __DIR__.'/prepare-vendor.php';
+
 /**
  * Every listed file must be present. Review the runtime paths when changing
  * dependencies. Never discover distributable content from the local checkout.
@@ -37,6 +39,7 @@ function installerPaths()
 			'krea2factorauthindex.php',
 		],
 		'admin' => ['about.php', 'google.php', 'setup.php', 'users.php'],
+		'build' => ['prepare-vendor.php'],
 		'class' => ['actions_krea2factorauth.class.php', 'krea2factorauthmanager.class.php'],
 		'core/login' => ['functions_krea2factorauth.php'],
 		'core/modules' => ['modKrea2FactorAuth.class.php'],
@@ -205,6 +208,11 @@ function buildInstaller($root, $outputDirectory)
 	$installed = installerPackageVersions($files['vendor/composer/installed.json']);
 	if ($installed !== $locked || array_keys($locked) !== ['bacon/bacon-qr-code', 'dasprid/enum', 'robthree/twofactorauth']) {
 		throw new RuntimeException('Dependencies differ from the lock file or installer manifest. Run composer install --no-dev and review the manifest.');
+	}
+
+	// Also prepare archives built from a clean --no-scripts installation.
+	foreach (array_keys(kreaNullableParameters()) as $relative) {
+		$files[$relative] = kreaPrepareDependency($relative, $files[$relative]);
 	}
 
 	$descriptor = $files['core/modules/modKrea2FactorAuth.class.php'];

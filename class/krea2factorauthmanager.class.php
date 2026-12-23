@@ -2655,12 +2655,7 @@ class Krea2FactorAuthManager
 	 */
 	public function createSecret()
 	{
-		$olderrorreporting = $this->suppressVendorDeprecatedErrors();
-		try {
-			return $this->getTwoFactorAuth()->createSecret(160);
-		} finally {
-			error_reporting($olderrorreporting);
-		}
+		return $this->getTwoFactorAuth()->createSecret(160);
 	}
 
 	/**
@@ -2672,12 +2667,7 @@ class Krea2FactorAuthManager
 	 */
 	public function getQrCodeDataUri($label, $secret)
 	{
-		$olderrorreporting = $this->suppressVendorDeprecatedErrors();
-		try {
-			return $this->getTwoFactorAuth()->getQRCodeImageAsDataUri($label, $secret, 220);
-		} finally {
-			error_reporting($olderrorreporting);
-		}
+		return $this->getTwoFactorAuth()->getQRCodeImageAsDataUri($label, $secret, 220);
 	}
 
 	/**
@@ -2689,12 +2679,7 @@ class Krea2FactorAuthManager
 	 */
 	public function getQrText($label, $secret)
 	{
-		$olderrorreporting = $this->suppressVendorDeprecatedErrors();
-		try {
-			return $this->getTwoFactorAuth()->getQRText($label, $secret);
-		} finally {
-			error_reporting($olderrorreporting);
-		}
+		return $this->getTwoFactorAuth()->getQRText($label, $secret);
 	}
 
 	/**
@@ -2713,7 +2698,6 @@ class Krea2FactorAuthManager
 			return false;
 		}
 
-		$olderrorreporting = $this->suppressVendorDeprecatedErrors();
 		try {
 			return $this->getTwoFactorAuth()->verifyCode($secret, $code, $this->getCodeWindow(), null, $timeslice);
 		} catch (Exception $e) {
@@ -2721,8 +2705,6 @@ class Krea2FactorAuthManager
 			$this->errors[] = $this->error;
 			dol_syslog('Krea2FactorAuthManager::verifySecret '.$this->error, LOG_ERR);
 			return false;
-		} finally {
-			error_reporting($olderrorreporting);
 		}
 	}
 
@@ -4889,18 +4871,5 @@ class Krea2FactorAuthManager
 		}
 
 		require_once $autoload;
-	}
-
-	/**
-	 * Suppress deprecation notices emitted by PHP 7.1-compatible vendor libraries on newer PHP runtimes.
-	 *
-	 * @return int Previous error reporting level
-	 */
-	private function suppressVendorDeprecatedErrors()
-	{
-		$olderrorreporting = error_reporting();
-		error_reporting($olderrorreporting & ~E_DEPRECATED & ~E_USER_DEPRECATED);
-
-		return $olderrorreporting;
 	}
 }

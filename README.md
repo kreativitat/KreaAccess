@@ -71,14 +71,17 @@ The module callback checks the selected company, the one-time sign-in request an
 
 ## Development and security
 
-Run the isolated tests with PHP CLI, PDO SQLite and ZIP. They use synthetic accounts and an in-memory database.
+Run the isolated tests with PHP CLI, PDO SQLite, XMLWriter, iconv and ZIP. They use synthetic accounts and an in-memory database.
 
 ```bash
 composer install --no-dev --no-plugins --no-scripts
+php build/prepare-vendor.php
 php tests/authentication_provider_test.php
 php tests/policy_storage_test.php
 php tests/package_test.php
 ```
+
+Composer runs `build/prepare-vendor.php` after generating the autoloader. With scripts disabled, run it manually before using the module. It adds explicit nullable parameter types to the locked TOTP and QR libraries for PHP 8.4 and later. It checks the original files first and can be run repeatedly. The installer applies the same checks to packaged copies.
 
 Build the installer with `php build/buildzip.php`. Review the explicit file list in that script whenever runtime files or locked dependencies change. The builder checks the archive before replacing the versioned ZIP in PHP's temporary directory and prints its path.
 

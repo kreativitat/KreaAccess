@@ -41,6 +41,14 @@ jobs:
             --mount "type=bind,source=$GITHUB_WORKSPACE/vendor,target=/app/vendor" \
             --workdir /app "$COMPOSER_IMAGE" \
             --no-plugins --no-scripts install --no-dev --prefer-dist --no-interaction --no-progress
+      - name: Prepare locked dependencies for PHP 8.4 and later
+        env:
+          COMPOSER_IMAGE: composer:2@sha256:50ea4d33fdcde1adb0f045547295faa1548b33872e5f789dae5b02ce2fb5de93
+        run: |
+          docker run --rm --network none --tmpfs /tmp --entrypoint php \
+            --mount "type=bind,source=$GITHUB_WORKSPACE,target=/app,readonly" \
+            --mount "type=bind,source=$GITHUB_WORKSPACE/vendor,target=/app/vendor" \
+            --workdir /app "$COMPOSER_IMAGE" build/prepare-vendor.php
       - name: Test authentication policy
         env:
           PHP_IMAGE: php:8.2-cli-bookworm@sha256:2867ae7fa1f7f248b94897c81d9154255526aec97b8493de708178700ebc147a
