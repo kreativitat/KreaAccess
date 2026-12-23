@@ -1,6 +1,6 @@
 {
     "name": "kreativitat/krea2factorauth",
-    "description": "TOTP two-factor authentication module for Dolibarr.",
+    "description": "KreaAccess for Dolibarr provides two-factor authentication, Google sign-in and password policies.",
     "type": "dolibarr-module",
     "license": "GPL-3.0-or-later",
     "require": {

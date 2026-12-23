@@ -18,7 +18,7 @@
 /**
  * \file    krea2factorauth/admin/google.php
  * \ingroup krea2factorauth
- * \brief   Google login setup page for Krea2FactorAuth.
+ * \brief   Google login setup page for KreaAccess.
  */
 
 if (!defined('CSRFCHECK_WITH_TOKEN')) {
@@ -79,7 +79,7 @@ $error = 0;
 $form = new Form($db);
 $manager = new Krea2FactorAuthManager($db);
 if ($manager->ensureGlobalStorageMigrated() < 0) {
-	dol_syslog('Krea2FactorAuth policy migration failed', LOG_ERR);
+	dol_syslog('KreaAccess policy migration failed', LOG_ERR);
 	accessforbidden('Krea2FactorAuthPolicyMigrationFailed');
 }
 $currententityid = !empty($conf->entity) ? (int) $conf->entity : 1;
@@ -205,7 +205,7 @@ if ($action == 'save_google_login') {
 			$db->rollback();
 			$conf->global = $before;
 			$error++;
-			dol_syslog('Krea2FactorAuth failed to save Google settings', LOG_ERR);
+			dol_syslog('KreaAccess failed to save Google settings', LOG_ERR);
 			setEventMessages($langs->trans("Error"), null, 'errors');
 		}
 	}
@@ -222,10 +222,10 @@ $morecss = array(dol_buildpath('/krea2factorauth/css/krea2factorauth.css', 1));
 llxHeader('', $langs->trans($title), $help_url, '', 0, 0, '', $morecss, '', 'mod-krea2factorauth page-admin page-admin-google');
 
 $linkback = '<a href="'.($backtopage ? $backtopage : DOL_URL_ROOT.'/admin/modules.php?restore_lastsearch_values=1').'">'.$langs->trans("BackToModuleList").'</a>';
-print load_fiche_titre($langs->trans($title), $linkback, 'title_setup');
+print load_fiche_titre($langs->trans($title), $linkback, 'kreaaccess.png@krea2factorauth');
 
 $head = krea2factorauthAdminPrepareHead();
-print dol_get_fiche_head($head, 'google', $langs->trans($title), -1, "krea2factorauth@krea2factorauth");
+print dol_get_fiche_head($head, 'google', $langs->trans($title), -1, 'kreaaccess.png@krea2factorauth');
 
 if (!$manager->isGoogleLoginCoreAvailable()) {
 	print '<div class="warning">'.$langs->trans("Krea2FactorAuthGoogleLoginCoreUnavailable").'</div>';

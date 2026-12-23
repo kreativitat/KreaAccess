@@ -267,7 +267,7 @@ try {
 	try {
 		$token = $apiService->requestAccessToken(GETPOST('code'), $state);
 	} catch (Exception $e) {
-		dol_syslog('Krea2FactorAuth Google token request failed', LOG_ERR);
+		dol_syslog('KreaAccess Google token request failed', LOG_ERR);
 		$_SESSION["dol_loginmesg"] = $langs->transnoentitiesnoconv("Krea2FactorAuthGoogleOAuthTokenRequestFailed");
 		$errorincheck++;
 	}
@@ -328,7 +328,7 @@ try {
 		} else {
 			$_SESSION["dol_loginmesg"] = $langs->transnoentitiesnoconv($manager->isGoogleLoginEmailExtrafieldEnabled() ? "Krea2FactorAuthGoogleLoginEmailDenied" : "ErrorCantLoadUserFromDolibarrDatabase", $useremail);
 			$errorincheck++;
-			dol_syslog('Krea2FactorAuth could not map Google login to an active user', LOG_WARNING);
+			dol_syslog('KreaAccess could not map Google login to an active user', LOG_WARNING);
 		}
 	}
 
@@ -345,7 +345,7 @@ try {
 } catch (Throwable $e) {
 	$db->rollback();
 	$manager->clearGoogleLoginPendingChallenge();
-	dol_syslog('Krea2FactorAuth Google login failed at line '.$e->getLine(), LOG_ERR);
+	dol_syslog('KreaAccess Google login failed at line '.$e->getLine(), LOG_ERR);
 	$_SESSION["dol_loginmesg"] = $langs->transnoentitiesnoconv("Krea2FactorAuthGoogleLoginUnavailable");
 	$username = '';
 }

@@ -53,6 +53,7 @@ try {
 	$unwanted = [
 		'AGENTS.md', 'ChangeLog.md', 'auth.json', 'scratch.php', 'local.json', 'notes.md',
 		'admin/.env', 'class/private/config.php', 'core/login/auth.json', 'img/.DS_Store',
+		'img/default-logo.png', 'img/panela.png', 'img/shield_black.png',
 		'public/backup.sql', 'vendor/robthree/twofactorauth/testsDependency/Example.php',
 		'vendor/robthree/twofactorauth/lib/PrivateConfig.php', 'vendor/composer/auth.json',
 	];
@@ -72,6 +73,7 @@ try {
 		checkPackage($zip->locateName('krea2factorauth/'.$relative) === false, 'Unexpected installer file: '.$relative);
 	}
 	foreach (['core/login/functions_krea2factorauth.php', 'core/tpl/login.tpl.php', 'user/enrollment.php',
+		'img/kreaaccess.png', 'img/object_kreaaccess.png', 'img/shield.png', 'img/kreaaccess-logo.png', 'img/kreaaccess-banner.webp',
 		'vendor/autoload.php', 'vendor/robthree/twofactorauth/LICENSE', 'langs/pt_PT/krea2factorauth.lang'] as $required) {
 		checkPackage($zip->getFromName('krea2factorauth/'.$required) === file_get_contents($source.'/'.$required), 'Missing or changed '.$required);
 	}

@@ -1,4 +1,16 @@
-# CHANGELOG MODULE KREA2FACTORAUTH FOR [DOLIBARR ERP CRM](https://www.dolibarr.org)
+# KreaAccess for [Dolibarr ERP CRM](https://www.dolibarr.org) changelog
+
+## [1.29.22] - 2026-12-23
+
+### Changed
+- Renamed Krea2FactorAuth to KreaAccess across all five languages and updated the documentation.
+- Added the KreaAccess shield to the module list, page headings, enrollment and default login preview. Removed restaurant logos from the installer. Company uploads still take precedence.
+- Show the localized description on the About page even when the installer includes the project README.
+- Kept the `krea2factorauth` installation directory, authentication provider and callback URLs so existing enrollments and access policies continue to work.
+
+### Fixed
+- Display the login shield and authenticator code field on active single-company installations without the MultiCompany entity table.
+- Keep the login form, logo settings and public Google sign-in information within the screen on narrow phones.
 
 ## [1.29.21] - 2026-12-23
 

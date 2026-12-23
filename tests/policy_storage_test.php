@@ -68,6 +68,7 @@ class User
 }
 
 function getEntity($type) { return '0,2'; }
+function isModEnabled($module) { return !empty($GLOBALS['conf']->modules[$module]); }
 function getDolGlobalString($name, $default = '') { return $default; }
 function dol_syslog($message, $level = 0) {}
 function dol_strlen($s) { return strlen($s); }
@@ -176,6 +177,28 @@ function policyCase($name, $test)
 }
 
 $failures = 0;
+policyCase('login branding without MultiCompany uses only the current active company', function ($manager, $db) {
+	$db->pdo->exec("INSERT INTO fixture_const VALUES ('MAIN_MODULE_KREA2FACTORAUTH', 3, '1')");
+	checkPolicy(!$manager->isModuleActiveInAnyEntity(), 'Another company activated the native module');
+	checkPolicy($manager->getLoginPageEntityIds() === array(), 'Another company activated the login form');
+	$db->pdo->exec("INSERT INTO fixture_const VALUES ('MAIN_MODULE_KREA2FACTORAUTH', 2, '1')");
+	checkPolicy($manager->isModuleActiveInAnyEntity(), 'Native activation missing');
+	checkPolicy($manager->getLoginPageEntityIds() === array(2), 'Single-company login form unavailable');
+	checkPolicy($manager->syncGlobalLoginBootstrap() > 0, 'Native provider registration failed');
+	checkPolicy($db->pdo->query('SELECT COUNT(*) FROM fixture_const WHERE entity = 0')->fetchColumn() == 0, 'Native setup wrote global activation');
+});
+
+policyCase('MultiCompany branding requires activation in at least one active company', function ($manager, $db) {
+	$GLOBALS['conf']->modules = array('multicompany' => 1);
+	$db->pdo->exec("CREATE TABLE fixture_entity(rowid INTEGER, label TEXT, active INTEGER);
+		INSERT INTO fixture_entity VALUES (2, 'Primary', 1), (3, 'Other', 1), (4, 'Retired', 0);
+		INSERT INTO fixture_const VALUES ('MAIN_MODULE_KREA2FACTORAUTH', 4, '1')");
+	checkPolicy($manager->getLoginPageEntityIds() === array(), 'Retired entity activated the login form');
+	$db->pdo->exec("INSERT INTO fixture_const VALUES ('MAIN_MODULE_KREA2FACTORAUTH', 3, '1')");
+	checkPolicy($manager->getLoginPageEntityIds() === array(2, 3), 'Login selector branding mismatch');
+	checkPolicy(!$manager->isModuleActiveForEntity(2), 'Branding changed entity activation');
+});
+
 policyCase('legacy lock stays cleared after unlock and reactivation', function ($manager, $db, $target, $admin) {
 	$db->seed(17, 2, Manager::PARAM_LOGIN_LOCKED);
 	checkPolicy($manager->isLoginLockedForUser(17), 'Legacy lock missing before migration');

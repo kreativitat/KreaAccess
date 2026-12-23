@@ -1,6 +1,8 @@
-# Krea2FactorAuth for Dolibarr
+![KreaAccess](img/kreaaccess-banner.webp)
 
-Krea2FactorAuth adds authenticator-app verification and centralized access policies to Dolibarr. Users keep their existing password provider and complete a six-digit, time-based one-time password (TOTP) challenge after enrolling an authenticator.
+# KreaAccess for Dolibarr
+
+KreaAccess adds authenticator-app verification and centralized access policies to Dolibarr. Users keep their existing password provider and complete a six-digit, time-based one-time password (TOTP) challenge after enrolling an authenticator.
 
 ## Features
 
@@ -20,16 +22,22 @@ Successful Google OAuth login skips the module's local TOTP challenge. Any requi
 - A TOTP-compatible authenticator application for password-based two-factor login.
 - Dolibarr's native `googleoauth` provider for optional Google login.
 
+## Upgrading from Krea2FactorAuth
+
+The project now lives at [kreativitat/KreaAccess](https://github.com/kreativitat/KreaAccess). Install the new package in the existing `htdocs/custom/krea2factorauth` directory. Keep `krea2factorauth` first in the authentication order and retain the existing Google OAuth callback URL.
+
+The rename preserves module ID `156566`, activation settings, password policies and authenticator enrollments. It requires no database migration or re-enrollment. Each company's uploaded logo still takes precedence over the KreaAccess shield.
+
 ## Installation
 
-1. Place the module at `htdocs/custom/krea2factorauth`.
+1. Place the module at `htdocs/custom/krea2factorauth`. To install from source, run `git clone https://github.com/kreativitat/KreaAccess.git krea2factorauth` inside `htdocs/custom`.
 2. Install dependencies from that directory:
 
    ```bash
    composer install --no-dev
    ```
 
-3. Enable **Krea2FactorAuth** in Dolibarr's module administration.
+3. Enable **KreaAccess** in Dolibarr's module administration.
 4. Configure Dolibarr's authentication order in `htdocs/conf/conf.php` with this provider first:
 
    ```php

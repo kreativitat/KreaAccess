@@ -108,7 +108,7 @@ $morecss = array(dol_buildpath('/krea2factorauth/css/krea2factorauth.css', 1).($
 llxHeader('', $langs->trans($title), '', '', 0, 0, $morejs, $morecss, '', 'mod-krea2factorauth page-user-2fa page-krea2factorauth-enrollment');
 
 print '<div class="krea2factorauth-standalone-page">';
-print load_fiche_titre($langs->trans($title), '', 'fa-key');
+print load_fiche_titre($langs->trans($title), '', 'kreaaccess.png@krea2factorauth');
 
 $isenrollmentmandatory = !$manager->isMandatoryExemptForUser((int) $user->id) && ($manager->isMandatoryForUser((int) $user->id) || $manager->isMandatoryEnrollmentPromptEnabled());
 if (!$manager->isEnabledForUser((int) $user->id) && $isenrollmentmandatory) {

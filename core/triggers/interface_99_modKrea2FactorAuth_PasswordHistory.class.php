@@ -39,7 +39,7 @@ class InterfaceKrea2FactorAuthPasswordHistory extends DolibarrTriggers
 		parent::__construct($db);
 
 		$this->family = 'krea2factorauth';
-		$this->description = 'Records password history for Krea2FactorAuth password expiration policy.';
+		$this->description = 'Records password history for KreaAccess password expiration policy.';
 		$this->version = self::VERSIONS['prod'];
 		$this->picto = 'technic';
 	}

@@ -73,7 +73,7 @@ $privacyurl = dol_buildpath('/krea2factorauth/public/privacy.php', 2);
 
 llxHeader('', $title);
 
-print load_fiche_titre($title, '', 'fa-file-contract');
+print load_fiche_titre($title, '', 'kreaaccess.png@krea2factorauth');
 print '<div class="fichecenter">';
 print '<p class="opacitymedium">'.$langs->trans("Krea2FactorAuthPublicLastUpdated", '2026-07-09').'</p>';
 print '<p>'.$langs->trans("Krea2FactorAuthPublicTermsIntro").'</p>';

@@ -136,7 +136,7 @@ $morecss = array(dol_buildpath('/krea2factorauth/css/krea2factorauth.css', 1).($
 
 llxHeader('', $langs->trans($title), $help_url, '', 0, 0, array(), $morecss, '', 'mod-krea2factorauth page-password-change');
 
-print load_fiche_titre($langs->trans($title), '', 'title_setup');
+print load_fiche_titre($langs->trans($title), '', 'kreaaccess.png@krea2factorauth');
 
 $expiresat = $manager->getPasswordExpiresAtForUser((int) $user->id);
 print '<div class="krea2factorauth-password-change-box">';

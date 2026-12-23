@@ -18,14 +18,14 @@
 /**
  * \file    krea2factorauth/class/actions_krea2factorauth.class.php
  * \ingroup krea2factorauth
- * \brief   Hook actions for Krea2FactorAuth.
+ * \brief   Hook actions for KreaAccess.
  */
 
 dol_include_once('/krea2factorauth/lib/krea2factorauth.lib.php');
 dol_include_once('/krea2factorauth/class/krea2factorauthmanager.class.php');
 
 /**
- * Hook actions for Krea2FactorAuth.
+ * Hook actions for KreaAccess.
  */
 class ActionsKrea2FactorAuth
 {
@@ -326,7 +326,7 @@ class ActionsKrea2FactorAuth
 	}
 
 	/**
-	 * Return whether Krea2FactorAuth is active in the current Dolibarr entity.
+	 * Return whether KreaAccess is active in the current Dolibarr entity.
 	 *
 	 * @param Krea2FactorAuthManager $manager Module manager
 	 * @return bool
@@ -506,7 +506,7 @@ class ActionsKrea2FactorAuth
 	}
 
 	/**
-	 * Move the managed-users left-menu entry under Home > Users and Groups > Users.
+	 * Refresh the Tools icon and place Access Management under Home > Users and Groups > Users.
 	 *
 	 * Dolibarr's generated "Users" submenu header is not a database menu row, so
 	 * descriptor-based fk_leftmenu targeting can only attach to "Users and Groups".
@@ -524,7 +524,22 @@ class ActionsKrea2FactorAuth
 		$this->results = array();
 
 		$mainmenu = (string) (isset($parameters['mainmenu']) ? $parameters['mainmenu'] : '');
-		if ($mainmenu !== 'home' || empty($user->admin) || !isModEnabled('krea2factorauth') || !is_array($object)) {
+		if (!isModEnabled('krea2factorauth') || !is_array($object)) {
+			return 0;
+		}
+
+		// Existing installations store the old icon in the menu row. Leave activation and permissions intact.
+		if ($mainmenu === 'tools') {
+			foreach ($object as $key => $item) {
+				if ($this->menuItemTargetsPath($item, '/custom/krea2factorauth/user/2fa_setup.php')) {
+					$this->results = $object;
+					$this->results[$key]['prefix'] = img_picto('', 'kreaaccess.png@krea2factorauth', 'class="paddingright pictofixedwidth"');
+					return 1;
+				}
+			}
+		}
+
+		if ($mainmenu !== 'home' || empty($user->admin)) {
 			return 0;
 		}
 
@@ -832,6 +847,23 @@ class ActionsKrea2FactorAuth
 	}
 
 	/**
+	 * Use the same company for the login background and logo.
+	 *
+	 * @param int[] $entities Companies listed by the login selector
+	 * @return int
+	 */
+	private function getLoginPageEntity(array $entities)
+	{
+		global $conf;
+
+		$selected = GETPOSTINT('entity');
+		if (in_array($selected, $entities, true)) {
+			return $selected;
+		}
+		return in_array((int) $conf->entity, $entities, true) ? (int) $conf->entity : $entities[0];
+	}
+
+	/**
 	 * Load module CSS on authenticated pages that may print policy notices.
 	 *
 	 * @param array<string,mixed> $parameters  Hook parameters
@@ -842,7 +874,7 @@ class ActionsKrea2FactorAuth
 	 */
 	public function addHtmlHeader($parameters, &$object, &$action, $hookmanager)
 	{
-		global $conf, $db, $user;
+		global $db, $user;
 
 		if (empty($user->id)) {
 			$current = empty($_SERVER['PHP_SELF']) ? '' : $_SERVER['PHP_SELF'];
@@ -851,14 +883,12 @@ class ActionsKrea2FactorAuth
 			}
 
 			$manager = new Krea2FactorAuthManager($db);
-			if (!$manager->isModuleActiveInAnyEntity()) {
+			$loginentities = $manager->getLoginPageEntityIds();
+			if (!$loginentities) {
 				return 0;
 			}
 
-			$loginentity = GETPOSTINT('entity');
-			if ($loginentity <= 0) {
-				$loginentity = !empty($conf->entity) ? (int) $conf->entity : 1;
-			}
+			$loginentity = $this->getLoginPageEntity($loginentities);
 			$loginbackgroundcolor = $manager->getLoginBackgroundColorForEntity($loginentity);
 
 			$cssurl = dol_buildpath('/krea2factorauth/css/krea2factorauth.css', 1);
@@ -959,7 +989,7 @@ class ActionsKrea2FactorAuth
 		$escapedskipurl = dol_escape_htmltag($skipurl);
 		$this->resprints .= '<div class="krea2factorauth-enrollment-modal-backdrop" role="presentation">';
 		$this->resprints .= '<section class="krea2factorauth-enrollment-modal" role="dialog" aria-modal="true" aria-labelledby="krea2factorauth-enrollment-modal-title">';
-		$this->resprints .= '<div class="krea2factorauth-enrollment-modal-icon"><span class="fa fa-shield-alt"></span></div>';
+		$this->resprints .= '<div class="krea2factorauth-enrollment-modal-icon"><img src="'.dol_escape_htmltag(krea2factorauthGetDefaultLogoUrl()).'" width="54" height="54" alt=""></div>';
 		$this->resprints .= '<h2 id="krea2factorauth-enrollment-modal-title">' . $langs->trans("Krea2FactorAuthOptionalSetupModalTitle") . '</h2>';
 		$this->resprints .= '<p>' . $langs->trans("Krea2FactorAuthOptionalSetupModalText") . '</p>';
 		$this->resprints .= '<div class="krea2factorauth-enrollment-modal-actions">';
@@ -994,7 +1024,8 @@ class ActionsKrea2FactorAuth
 		$langs->load("krea2factorauth@krea2factorauth");
 
 		$manager = new Krea2FactorAuthManager($db);
-		if (!$manager->isModuleActiveInAnyEntity()) {
+		$loginlogoentities = $manager->getLoginPageEntityIds();
+		if (!$loginlogoentities) {
 			$this->resprints = '';
 			return 0;
 		}
@@ -1004,10 +1035,7 @@ class ActionsKrea2FactorAuth
 		if (is_readable($csspath)) {
 			$cssurl .= '?v=' . (string) filemtime($csspath);
 		}
-		$loginentity = GETPOSTINT('entity');
-		if ($loginentity <= 0) {
-			$loginentity = !empty($conf->entity) ? (int) $conf->entity : 1;
-		}
+		$loginentity = $this->getLoginPageEntity($loginlogoentities);
 		$loginbackgroundcolor = $manager->getLoginBackgroundColorForEntity($loginentity);
 		$loginbackgrounddefaultcolor = $manager->getLoginBackgroundDefaultColor();
 		$loginbackgroundcolors = $manager->getLoginBackgroundColorMap();
@@ -1017,20 +1045,8 @@ class ActionsKrea2FactorAuth
 			$jsurl .= '?v=' . (string) filemtime($jspath);
 		}
 		$loginlogourltemplate = dol_buildpath('/krea2factorauth/public/login_logo.php', 1).'?entity=__ENTITY__';
-		$loginlogofallbackurl = dol_buildpath('/krea2factorauth/img/shield.png', 1);
-		$loginlogofallbackpath = dirname(__DIR__) . '/img/shield.png';
-		$loginlogofallbackavailable = is_readable($loginlogofallbackpath);
-		if ($loginlogofallbackavailable) {
-			$loginlogofallbackurl .= '?v=' . (string) filemtime($loginlogofallbackpath);
-		}
-		$loginlogoentities = array((int) $loginentity);
-		foreach ($manager->fetchModuleActivationByEntity() as $activationentity) {
-			$activationentityid = (int) $activationentity['rowid'];
-			if ($activationentityid > 0) {
-				$loginlogoentities[] = $activationentityid;
-			}
-		}
-		$loginlogoentities = array_values(array_unique($loginlogoentities));
+		$loginlogofallbackurl = krea2factorauthGetDefaultLogoUrl();
+		$loginlogofallbackavailable = is_readable(dirname(__DIR__).'/img/shield.png');
 		$loginlogourls = array();
 		$missingloginlogoentities = array();
 		foreach ($loginlogoentities as $loginlogoentity) {

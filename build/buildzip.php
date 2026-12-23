@@ -43,7 +43,7 @@ function installerPaths()
 		'core/tpl' => ['login.tpl.php'],
 		'core/triggers' => ['interface_99_modKrea2FactorAuth_PasswordHistory.class.php'],
 		'css' => ['krea2factorauth.css'],
-		'img' => ['default-logo.png', 'logo.png', 'panela.png', 'shield.png', 'shield_black.png'],
+		'img' => ['kreaaccess.png', 'object_kreaaccess.png', 'shield.png', 'kreaaccess-logo.png', 'kreaaccess-banner.webp', 'logo.png'],
 		'js' => ['krea2factorauth.js'],
 		'langs/de_DE' => ['krea2factorauth.lang'],
 		'langs/en_US' => ['krea2factorauth.lang'],

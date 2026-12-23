@@ -20,7 +20,7 @@
 /**
  * \file    krea2factorauth/admin/setup.php
  * \ingroup krea2factorauth
- * \brief   Krea2FactorAuth setup page.
+ * \brief   KreaAccess setup page.
  */
 
 $requestmethod = empty($_SERVER['REQUEST_METHOD']) ? '' : strtoupper((string) $_SERVER['REQUEST_METHOD']);
@@ -88,7 +88,7 @@ $error = 0;
 $form = new Form($db);
 $manager = new Krea2FactorAuthManager($db);
 if ($manager->ensureGlobalStorageMigrated() < 0) {
-	dol_syslog('Krea2FactorAuth policy migration failed', LOG_ERR);
+	dol_syslog('KreaAccess policy migration failed', LOG_ERR);
 	accessforbidden('Krea2FactorAuthPolicyMigrationFailed');
 }
 if ($manager->deleteGlobalLoginLogoConstants() < 0) {
@@ -262,10 +262,10 @@ $morecss = array(dol_buildpath('/krea2factorauth/css/krea2factorauth.css', 1));
 llxHeader('', $langs->trans($title), $help_url, '', 0, 0, $morejs, $morecss, '', 'mod-krea2factorauth page-admin');
 
 $linkback = '<a href="'.($backtopage ? $backtopage : DOL_URL_ROOT.'/admin/modules.php?restore_lastsearch_values=1').'">'.$langs->trans("BackToModuleList").'</a>';
-print load_fiche_titre($langs->trans($title), $linkback, 'title_setup');
+print load_fiche_titre($langs->trans($title), $linkback, 'kreaaccess.png@krea2factorauth');
 
 $head = krea2factorauthAdminPrepareHead();
-print dol_get_fiche_head($head, 'settings', $langs->trans($title), -1, "krea2factorauth@krea2factorauth");
+print dol_get_fiche_head($head, 'settings', $langs->trans($title), -1, 'kreaaccess.png@krea2factorauth');
 
 if (!$hasauthmode || !$isfirstauthmode) {
 	print '<div class="warning">';
@@ -435,7 +435,7 @@ print '<div class="krea2factorauth-login-logo-preview">';
 if ($loginlogourl !== '') {
 	print '<img src="'.dol_escape_htmltag($loginlogourl).'" alt="'.dol_escape_htmltag($langs->trans("Krea2FactorAuthLoginLogo")).'" data-krea2factorauth-login-logo-preview>';
 } else {
-	print '<span class="fa fa-shield-alt" aria-hidden="true"></span>';
+	print '<img src="'.dol_escape_htmltag(krea2factorauthGetDefaultLogoUrl()).'" alt="'.dol_escape_htmltag($langs->transnoentitiesnoconv('ModuleKrea2FactorAuthName')).'" width="118" height="118">';
 }
 print '</div>';
 print '<div class="krea2factorauth-login-logo-control">';

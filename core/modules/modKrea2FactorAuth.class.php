@@ -19,18 +19,18 @@
  */
 
 /**
- * \defgroup   krea2factorauth Module Krea2FactorAuth
- * \brief      TOTP authentication module for Dolibarr.
+ * \defgroup   krea2factorauth Module KreaAccess
+ * \brief      Authentication and access policies for Dolibarr.
  *
  * \file       htdocs/custom/krea2factorauth/core/modules/modKrea2FactorAuth.class.php
  * \ingroup    krea2factorauth
- * \brief      Description and activation file for module Krea2FactorAuth.
+ * \brief      Description and activation file for module KreaAccess.
  */
 
 include_once DOL_DOCUMENT_ROOT . '/core/modules/DolibarrModules.class.php';
 
 /**
- * Description and activation class for module Krea2FactorAuth.
+ * Description and activation class for module KreaAccess.
  */
 class modKrea2FactorAuth extends DolibarrModules
 {
@@ -49,15 +49,16 @@ class modKrea2FactorAuth extends DolibarrModules
 		$this->rights_class = 'krea2factorauth';
 		$this->family = 'Kreativität Works';
 		$this->module_position = '90';
+		// Dolibarr uses this technical name for activation. getName() translates it to KreaAccess.
 		$this->name = preg_replace('/^mod/i', '', get_class($this));
 		$this->description = 'ModuleKrea2FactorAuthDesc';
 		$this->descriptionlong = 'ModuleKrea2FactorAuthDescLong';
 		$this->editor_name = 'Kreativität Works';
 		$this->editor_url = 'https://kreativitat.com';
 		$this->editor_squarred_logo = '';
-		$this->version = '1.29.21';
+		$this->version = '1.29.22';
 		$this->const_name = 'MAIN_MODULE_' . strtoupper($this->name);
-		$this->picto = 'fa-key';
+		$this->picto = 'kreaaccess.png@krea2factorauth';
 
 		$this->module_parts = array(
 			'triggers' => 1,
@@ -103,9 +104,9 @@ class modKrea2FactorAuth extends DolibarrModules
 			array('KREA2FACTORAUTH_ACTIVATION_SCOPE', 'chaine', 'independent', 'Activation scope source of truth: global or independent', 0, 'allentities', 0),
 			array('KREA2FACTORAUTH_LOGIN_BACKGROUND_COLOR', 'chaine', '#eef3f7', 'Default login page background color', 0, 'allentities', 0),
 			array('KREA2FACTORAUTH_LOGIN_BACKGROUND_COLORS', 'chaine', '{}', 'Entity-specific login page background colors', 0, 'allentities', 0),
-			array('KREA2FACTORAUTH_GOOGLE_LOGIN_ENABLED', 'yesno', '0', 'Enable Dolibarr-native Google OAuth as a primary login method gated by Krea2FactorAuth', 0, 'allentities', 0),
-			array('KREA2FACTORAUTH_GOOGLE_LOGIN_ALLOWED_DOMAINS', 'chaine', '', 'Comma-separated Google email domains allowed to login through Krea2FactorAuth', 0, 'allentities', 0),
-			array('KREA2FACTORAUTH_GOOGLE_LOGIN_USE_EXTRAFIELD_EMAIL', 'yesno', '0', 'Require Google OAuth login to match the Krea2FactorAuth user extrafield email', 0, 'allentities', 0),
+			array('KREA2FACTORAUTH_GOOGLE_LOGIN_ENABLED', 'yesno', '0', 'Enable Dolibarr-native Google OAuth as a primary login method gated by KreaAccess', 0, 'allentities', 0),
+			array('KREA2FACTORAUTH_GOOGLE_LOGIN_ALLOWED_DOMAINS', 'chaine', '', 'Comma-separated Google email domains allowed to login through KreaAccess', 0, 'allentities', 0),
+			array('KREA2FACTORAUTH_GOOGLE_LOGIN_USE_EXTRAFIELD_EMAIL', 'yesno', '0', 'Require Google OAuth login to match the KreaAccess user extrafield email', 0, 'allentities', 0),
 			array('KREA2FACTORAUTH_PASSWORD_EXPIRATION_MAX_DAYS', 'chaine', '90', 'Maximum password age in days for users with password expiration enabled', 0, 'allentities', 0),
 			array('KREA2FACTORAUTH_PASSWORD_HISTORY_LIMIT', 'chaine', '5', 'Number of recent password hashes retained to prevent reuse', 0, 'allentities', 0),
 		);

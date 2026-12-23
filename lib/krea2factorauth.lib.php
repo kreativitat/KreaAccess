@@ -18,7 +18,7 @@
 /**
  * \file    krea2factorauth/lib/krea2factorauth.lib.php
  * \ingroup krea2factorauth
- * \brief   Library files with common functions for Krea2FactorAuth
+ * \brief   Library files with common functions for KreaAccess
  */
 
 /**
@@ -273,7 +273,8 @@ function krea2factorauthAdminHelpLabel($form, $langs, $labelKey, $helpKey = '', 
  */
 function krea2factorauthGetDefaultLogoUrl()
 {
-	return dol_buildpath('/krea2factorauth/img/default-logo.png', 1);
+	$path = dirname(__DIR__).'/img/shield.png';
+	return dol_buildpath('/krea2factorauth/img/shield.png', 1).(is_readable($path) ? '?v='.filemtime($path) : '');
 }
 
 /**
@@ -519,7 +520,7 @@ function krea2factorauthRequirePostToken($action)
 {
 	$method = empty($_SERVER['REQUEST_METHOD']) ? '' : strtoupper((string) $_SERVER['REQUEST_METHOD']);
 	if ($method !== 'POST') {
-		dol_syslog('Krea2FactorAuth refused non-POST state-changing action '.$action, LOG_WARNING);
+		dol_syslog('KreaAccess refused non-POST state-changing action '.$action, LOG_WARNING);
 		accessforbidden('Invalid request method');
 	}
 
@@ -530,7 +531,7 @@ function krea2factorauthRequirePostToken($action)
 		$tokenisvalid = function_exists('hash_equals') ? hash_equals($currenttoken, $submittedtoken) : ($currenttoken === $submittedtoken);
 	}
 	if (!$tokenisvalid) {
-		dol_syslog('Krea2FactorAuth refused state-changing action '.$action.' with invalid token', LOG_WARNING);
+		dol_syslog('KreaAccess refused state-changing action '.$action.' with invalid token', LOG_WARNING);
 		accessforbidden('Invalid security token');
 	}
 }
@@ -603,7 +604,7 @@ function krea2factorauthHandleUserCardAction(User $targetuser, $action, $redirec
 		}
 	} elseif ($action == 'krea2factorauth_disable_2fa') {
 		if (!$issuperadmin) {
-			dol_syslog('Krea2FactorAuth user id '.((int) $user->id).' attempted to disable 2FA without super administrator rights for user id '.((int) $targetuser->id), LOG_WARNING);
+			dol_syslog('KreaAccess user id '.((int) $user->id).' attempted to disable 2FA without super administrator rights for user id '.((int) $targetuser->id), LOG_WARNING);
 			setEventMessages($langs->trans("Krea2FactorAuthOnlySuperAdminCanDisable"), null, 'errors');
 		} elseif ($manager->disableForUser($targetuser, $user) < 0) {
 			setEventMessages($manager->error, $manager->errors, 'errors');
@@ -710,7 +711,7 @@ function krea2factorauthRenderUserCardPanel(User $targetuser, array $options = a
 	$html .= '<section class="krea2factorauth-console">';
 	$html .= '<div class="krea2factorauth-console-header">';
 	$html .= '<div class="krea2factorauth-brand-lockup">';
-	$html .= '<img src="'.dol_escape_htmltag($logourl).'" alt="Krea2FactorAuth" class="krea2factorauth-brand-logo">';
+	$html .= '<img src="'.dol_escape_htmltag($logourl).'" alt="'.dol_escape_htmltag($langs->transnoentitiesnoconv('ModuleKrea2FactorAuthName')).'" class="krea2factorauth-brand-logo">';
 	$html .= '<div>';
 	$html .= '<div class="krea2factorauth-eyebrow">'.$langs->trans("Krea2FactorAuthSecurityArea").'</div>';
 	$html .= '<div class="krea2factorauth-console-title">'.$langs->trans("Krea2FactorAuthTab").'</div>';

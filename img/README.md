@@ -1,13 +1,14 @@
+# KreaAccess artwork
 
-Directory for module image files
---------------------------------
+Kreativität Works prepared the navy and mint K shield, wordmark and banner for KreaAccess using OpenAI image generation. The PNG exports retain transparency. The existing Kreativität Works publisher signature is separate.
 
-You can put here the .png files of your module:
+| Asset | Use |
+| --- | --- |
+| `kreaaccess.png` | 32 px Dolibarr page and menu icon |
+| `object_kreaaccess.png` | 96 px module card and help icon resolved by Dolibarr |
+| `shield.png` | 354 px enrollment mark and default login image, displayed up to 118 px |
+| `kreaaccess-logo.png` | Horizontal wordmark on the Google sign-in information page |
+| `kreaaccess-banner.webp` | Project README banner |
+| `logo.png` | Kreativität Works publisher signature on the About page |
 
-
-If the picto of your module is an image (property $picto has been set to 'krea2factorauth.png@krea2factorauth', you can put into this
-directory a .png file called *object_krea2factorauth.png* (16x16 or 32x32 pixels)
-
-
-If the picto of an object is an image (property $picto of the object.class.php has been set to 'myobject.png@krea2factorauth', then you can put into this
-directory a .png file called *object_myobject.png* (16x16 or 32x32 pixels)
+The descriptor uses `kreaaccess.png@krea2factorauth`. Keep both native icon filenames because Dolibarr adds the `object_` prefix only in certain views. Company uploads remain outside the module and take precedence on the login form. Update the installer allowlist and package regression when changing bundled artwork.

@@ -1,10 +1,10 @@
 # Security policy
 
-Kreativität Works maintains security fixes for the latest Krea2FactorAuth release. Update older installations before reporting a problem that may already be fixed.
+Kreativität Works maintains security fixes for the latest KreaAccess release. Update older installations before reporting a problem that may already be fixed.
 
 ## Report a vulnerability privately
 
-Use [GitHub private vulnerability reporting](https://github.com/kreativitat/krea2factorauth/security/advisories/new). If that form is unavailable, contact [mail@kreativitat.com](mailto:mail@kreativitat.com) to arrange a private report.
+Use [GitHub private vulnerability reporting](https://github.com/kreativitat/KreaAccess/security/advisories/new). If that form is unavailable, contact [mail@kreativitat.com](mailto:mail@kreativitat.com) to arrange a private report.
 
 Include the module, Dolibarr and PHP versions, relevant configuration with secrets removed, the impact, and minimal reproduction steps using synthetic data. Do not post credentials, OAuth tokens, authenticator secrets, recovery passwords, customer records, or exploitable security details in public issues or pull requests. Never send live credentials by email.
 

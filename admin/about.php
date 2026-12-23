@@ -18,7 +18,7 @@
 /**
  * \file    krea2factorauth/admin/about.php
  * \ingroup krea2factorauth
- * \brief   About page of module Krea2FactorAuth.
+ * \brief   About page of module KreaAccess.
  */
 
 // Load Dolibarr environment
@@ -79,14 +79,15 @@ $page_name = "Krea2FactorAuthAbout";
 llxHeader('', $langs->trans($page_name), $help_url, '', 0, 0, '', '', '', 'mod-krea2factorauth page-admin_about');
 
 $linkback = '<a href="'.($backtopage ? $backtopage : DOL_URL_ROOT.'/admin/modules.php?restore_lastsearch_values=1').'">'.$langs->trans("BackToModuleList").'</a>';
-print load_fiche_titre($langs->trans($page_name), $linkback, 'title_setup');
+print load_fiche_titre($langs->trans($page_name), $linkback, 'kreaaccess.png@krea2factorauth');
 
 $head = krea2factorauthAdminPrepareHead();
-print dol_get_fiche_head($head, 'about', $langs->trans($page_name), 0, 'krea2factorauth@krea2factorauth');
+print dol_get_fiche_head($head, 'about', $langs->trans($page_name), 0, 'kreaaccess.png@krea2factorauth');
 
 dol_include_once('/krea2factorauth/core/modules/modKrea2FactorAuth.class.php');
 $tmpmodule = new modKrea2FactorAuth($db);
-print $tmpmodule->getDescLong();
+// getDescLong() prefers the packaged English README over the localized module description.
+print '<div class="moduledesclong">'.$langs->trans($tmpmodule->descriptionlong).'</div>';
 
 $logoUrl = dol_buildpath('/custom/krea2factorauth/img/logo.png', 1);
 $moduleName = $tmpmodule->getName();

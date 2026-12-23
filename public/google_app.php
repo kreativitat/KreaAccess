@@ -73,10 +73,11 @@ $termsurl = dol_buildpath('/krea2factorauth/public/terms.php', 2);
 
 llxHeader('', $title);
 
-print load_fiche_titre($title, '', 'fa-key');
+print '<img src="'.dol_escape_htmltag(dol_buildpath('/krea2factorauth/img/kreaaccess-logo.png', 1)).'" alt="'.dol_escape_htmltag($langs->transnoentitiesnoconv('ModuleKrea2FactorAuthName')).'" width="210" height="70" style="max-width:100%;height:auto;">';
+print load_fiche_titre($title, '', '');
 print '<div class="fichecenter">';
 print '<p>'.$langs->trans("Krea2FactorAuthPublicGoogleAppIntro").'</p>';
-print '<table class="noborder centpercent">';
+print '<table class="noborder centpercent" style="overflow-wrap:anywhere;">';
 print '<tr class="liste_titre"><td colspan="2">'.$langs->trans("Krea2FactorAuthPublicGoogleAppSummary").'</td></tr>';
 print '<tr class="oddeven"><td class="titlefield">'.$langs->trans("Krea2FactorAuthPublicGoogleAppPurpose").'</td><td>'.$langs->trans("Krea2FactorAuthPublicGoogleAppPurposeText").'</td></tr>';
 print '<tr class="oddeven"><td>'.$langs->trans("Krea2FactorAuthPublicGoogleAppOperator").'</td><td>'.$langs->trans("Krea2FactorAuthPublicGoogleAppOperatorText").'</td></tr>';

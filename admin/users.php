@@ -18,7 +18,7 @@
 /**
  * \file    krea2factorauth/admin/users.php
  * \ingroup krea2factorauth
- * \brief   Krea2FactorAuth managed users page.
+ * \brief   KreaAccess managed users page.
  */
 
 $requestmethod = empty($_SERVER['REQUEST_METHOD']) ? '' : strtoupper((string) $_SERVER['REQUEST_METHOD']);
@@ -190,7 +190,7 @@ if (!$removefilterrequested) {
 $error = 0;
 
 if ($manager->ensureGlobalStorageMigrated() < 0) {
-	dol_syslog('Krea2FactorAuth policy migration failed', LOG_ERR);
+	dol_syslog('KreaAccess policy migration failed', LOG_ERR);
 	accessforbidden('Krea2FactorAuthPolicyMigrationFailed');
 }
 if ($manager->deleteGlobalLoginLogoConstants() < 0) {
@@ -347,11 +347,11 @@ $morecss = array(dol_buildpath('/krea2factorauth/css/krea2factorauth.css', 1).($
 llxHeader('', $langs->trans($title), $help_url, '', 0, 0, $morejs, $morecss, '', 'mod-krea2factorauth page-admin');
 
 $linkback = '<a href="'.DOL_URL_ROOT.'/user/home.php?mainmenu=home&leftmenu=users">'.$langs->trans("MenuUsersAndGroups").'</a>';
-print load_fiche_titre($langs->trans($title), $linkback, 'title_setup');
+print load_fiche_titre($langs->trans($title), $linkback, 'kreaaccess.png@krea2factorauth');
 
 $showonlyaccessmanagementtab = (GETPOST('mainmenu', 'aZ09') === 'home' && GETPOST('leftmenu', 'aZ09') === 'users');
 $head = krea2factorauthAdminPrepareHead($showonlyaccessmanagementtab ? 'users' : '');
-print dol_get_fiche_head($head, 'users', $langs->trans($title), -1, "krea2factorauth@krea2factorauth");
+print dol_get_fiche_head($head, 'users', $langs->trans($title), -1, 'kreaaccess.png@krea2factorauth');
 
 if ($issuperadmin) {
 	$listparam = '&mainmenu=home&leftmenu=users';

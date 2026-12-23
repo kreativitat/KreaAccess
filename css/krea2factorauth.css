@@ -413,6 +413,8 @@ form#login .krea2factorauth-login-challenge-image-row.krea2factorauth-login-chal
 	font-size: 13px;
 	line-height: 1.35;
 	text-align: center;
+	white-space: normal;
+	text-wrap: balance;
 }
 
 form#login .krea2factorauth-google-login-row {
@@ -1484,11 +1486,6 @@ body.page-krea2factorauth-enrollment form#krea2factorauth-enable .krea2factoraut
 	object-fit: contain;
 }
 
-.krea2factorauth-login-logo-preview .fa {
-	font-size: 54px;
-	line-height: 1;
-}
-
 .krea2factorauth-login-logo-control {
 	display: flex;
 	flex: 1 1 320px;
@@ -1690,8 +1687,51 @@ html.krea2factorauth-login-page body form#login #login_line1 .multicompany-trinp
 		padding: 16px 10px;
 	}
 
+	form#login {
+		max-width: calc(100vw - 20px);
+	}
+
 	form#login .login_table {
 		padding: 16px 18px 24px;
+	}
+
+	form#login .krea2factorauth-code-input-compact,
+	form#login .krea2factorauth-code-boxes {
+		width: 100%;
+	}
+
+	form#login input.flat.krea2factorauth-code-digit {
+		flex-shrink: 1;
+		min-width: 0;
+	}
+
+	#krea2factorauth-settings-section tr.oddeven > td {
+		display: block;
+		height: auto;
+	}
+
+	#krea2factorauth-settings-section tr.oddeven > td:first-child {
+		padding-bottom: 0;
+		border-bottom: 0;
+	}
+
+	#krea2factorauth-settings-section .krea2factorauth-admin-toggle {
+		flex-wrap: wrap;
+	}
+
+	#krea2factorauth-settings-section .krea2factorauth-admin-toggle label {
+		flex-grow: 1;
+		min-width: 0;
+		padding: 0 6px;
+	}
+
+	.krea2factorauth-login-logo-control {
+		min-width: 0;
+	}
+
+	.krea2factorauth-login-logo-control input[type="file"] {
+		box-sizing: border-box;
+		width: 100%;
 	}
 
 	.krea2factorauth-console,

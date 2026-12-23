@@ -120,7 +120,7 @@ $formfile = new FormFile($db);
 
 llxHeader("", $langs->trans("Krea2FactorAuthArea"), '', '', 0, 0, '', '', '', 'mod-krea2factorauth page-index');
 
-print load_fiche_titre($langs->trans("Krea2FactorAuthArea"), '', 'krea2factorauth.png@krea2factorauth');
+print load_fiche_titre($langs->trans("Krea2FactorAuthArea"), '', 'kreaaccess.png@krea2factorauth');
 
 print '<div class="fichecenter"><div class="fichethirdleft">';
 

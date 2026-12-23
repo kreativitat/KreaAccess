@@ -29,7 +29,7 @@ require_once DOL_DOCUMENT_ROOT.'/core/lib/admin.lib.php';
 require_once DOL_DOCUMENT_ROOT.'/user/class/user.class.php';
 
 /**
- * Shared service for Krea2FactorAuth.
+ * Shared service for KreaAccess.
  */
 class Krea2FactorAuthManager
 {
@@ -1384,7 +1384,7 @@ class Krea2FactorAuthManager
 
 		if (!$this->db->commit()) {
 			$this->db->rollback();
-			dol_syslog('Krea2FactorAuth failed to commit the Google login mapping', LOG_ERR);
+			dol_syslog('KreaAccess failed to commit the Google login mapping', LOG_ERR);
 			return -1;
 		}
 		if (!isset($targetuser->array_options) || !is_array($targetuser->array_options)) {
@@ -1764,12 +1764,12 @@ class Krea2FactorAuthManager
 		if ($this->isGoogleLoginEmailExtrafieldEnabled()) {
 			$configuredemails = $this->getGoogleLoginEmailsForUser($authenticateduser);
 			if (!count($configuredemails)) {
-				$this->error = 'Google login requires a user-card Krea2FactorAuth login email for this user.';
+				$this->error = 'Google login requires a user-card KreaAccess login email for this user.';
 				$this->errors[] = $this->error;
 				return false;
 			}
 			if ($email === '' || !in_array($email, $configuredemails, true)) {
-				$this->error = 'Google login email does not match the user-card Krea2FactorAuth login email.';
+				$this->error = 'Google login email does not match the user-card KreaAccess login email.';
 				$this->errors[] = $this->error;
 				return false;
 			}
@@ -1893,8 +1893,8 @@ class Krea2FactorAuthManager
 			'maxpixels' => self::LOGIN_LOGO_MAX_PIXELS,
 			'minratio' => 0.20,
 			'maxratio' => 8.00,
-			'renderedmaxwidth' => 180,
-			'renderedmaxheight' => 132,
+			'renderedmaxwidth' => 118,
+			'renderedmaxheight' => 118,
 		);
 	}
 
@@ -2554,7 +2554,7 @@ class Krea2FactorAuthManager
 	 * Return whether a user has an active 2FA secret.
 	 *
 	 * The optional entity parameter is kept for backward compatibility with
-	 * earlier module code. Krea2FactorAuth stores enrollment state globally
+	 * earlier module code. KreaAccess stores enrollment state globally
 	 * so the same authenticator applies to every entity visible to the user.
 	 *
 	 * @param int        $userid User id
@@ -4019,8 +4019,24 @@ class Krea2FactorAuthManager
 	 */
 	public function fetchModuleActivationByEntity()
 	{
+		global $conf;
+
 		$globalenabled = $this->isGlobalActivationScope();
 		$entities = array();
+
+		// Native Dolibarr has a current company but no MultiCompany entity table.
+		if (!isModEnabled('multicompany')) {
+			$entityid = (int) $conf->entity;
+			if ($entityid > 0) {
+				$entities[] = array(
+					'rowid' => $entityid,
+					'label' => getDolGlobalString('MAIN_INFO_SOCIETE_NOM'),
+					'enabled' => $globalenabled || dolibarr_get_const($this->db, 'MAIN_MODULE_KREA2FACTORAUTH', $entityid) !== '',
+					'global' => $globalenabled,
+				);
+			}
+			return $entities;
+		}
 
 		$sql = "SELECT e.rowid, e.label";
 		$sql .= " FROM ".MAIN_DB_PREFIX."entity as e";
@@ -4078,6 +4094,17 @@ class Krea2FactorAuthManager
 	}
 
 	/**
+	 * Return the companies in the login selector when the login form needs the module.
+	 *
+	 * @return int[]
+	 */
+	public function getLoginPageEntityIds()
+	{
+		$activation = $this->fetchModuleActivationMapByEntity();
+		return in_array(true, $activation, true) ? array_keys($activation) : array();
+	}
+
+	/**
 	 * Return whether this module is active for a selected login entity.
 	 *
 	 * The login provider itself may be globally bootstrapped so Dolibarr can
@@ -4103,6 +4130,11 @@ class Krea2FactorAuthManager
 	 */
 	public function syncGlobalLoginBootstrap()
 	{
+		// Native Dolibarr already registers the provider for its single company.
+		if (!isModEnabled('multicompany')) {
+			return 1;
+		}
+
 		if (!$this->isModuleActiveInAnyEntity()) {
 			return $this->deleteLoginBootstrapConstantsForEntity(self::GLOBAL_CONFIG_ENTITY);
 		}
@@ -4853,7 +4885,7 @@ class Krea2FactorAuthManager
 	{
 		$autoload = dirname(__DIR__).'/vendor/autoload.php';
 		if (!is_readable($autoload)) {
-			throw new RuntimeException('Krea2FactorAuth vendor autoload file is missing. Run composer install in the module directory.');
+			throw new RuntimeException('KreaAccess vendor autoload file is missing. Run composer install in the module directory.');
 		}
 
 		require_once $autoload;
