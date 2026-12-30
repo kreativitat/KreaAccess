@@ -309,6 +309,18 @@ function enableTestGoogle($db, $useExtra)
 	}
 }
 
+policyCase('shared login email follows module activation and global Google settings', function ($manager, $db) {
+	$db->pdo->exec("CREATE TABLE fixture_extrafields (entity INTEGER, elementtype TEXT, name TEXT, enabled TEXT,
+		label TEXT, type TEXT, size TEXT, help TEXT, langs TEXT, list TEXT);
+		INSERT INTO fixture_extrafields(entity,elementtype,name) VALUES (0,'user','krea2factorauth_email')");
+	foreach (array(true, false) as $useExtra) {
+		enableTestGoogle($db, $useExtra);
+		checkPolicy($manager->syncGoogleLoginEmailExtrafieldMetadata() > 0, 'Metadata sync failed');
+		$expr = $db->pdo->query('SELECT enabled FROM fixture_extrafields')->fetchColumn();
+		checkPolicy($expr === ($useExtra ? 'isModEnabled("krea2factorauth")' : '1 == 0'), 'Incorrect field visibility');
+	}
+});
+
 policyCase('domain conflict is visible and cannot authorize removing expiration', function ($manager, $db, $target, $admin) {
 	enableTestGoogle($db, true);
 	$db->pdo->exec("INSERT INTO fixture_user_extrafields VALUES (17, 'a@sub.example.invalid'), (18, 'b@other.invalid')");

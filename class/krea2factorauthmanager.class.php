@@ -1091,13 +1091,15 @@ class Krea2FactorAuthManager
 	}
 
 	/**
-	 * Return the literal extrafield enabled expression from the entity-0 setting.
+	 * Evaluate company activation at display time for the shared field.
 	 *
-	 * @return string '1' when enabled, '0' when disabled
+	 * @return string Dolibarr visibility expression
 	 */
 	private function getGoogleLoginEmailExtrafieldEnabledExpression()
 	{
-		return ($this->isGoogleTwoFactorAvailable() && $this->isGoogleLoginEmailExtrafieldEnabled()) ? '1' : '0';
+		// A literal '0' is treated as an absent condition by native list templates.
+		return ($this->isGoogleTwoFactorAvailable() && $this->isGoogleLoginEmailExtrafieldEnabled())
+			? 'isModEnabled("krea2factorauth")' : '1 == 0';
 	}
 
 	/**

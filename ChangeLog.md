@@ -1,5 +1,11 @@
 # KreaAccess for [Dolibarr ERP CRM](https://www.dolibarr.org) changelog
 
+## [1.29.26] - 2026-12-30
+
+### Fixed
+
+- Gate the shared Google login email field on KreaAccess activation in the viewing company while preserving the global Google login settings.
+
 ## [1.29.25] - 2026-12-23
 
 ### Changed
